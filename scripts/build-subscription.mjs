@@ -2,14 +2,64 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import YAML from 'yaml';
 
 const hash = data => createHash('sha256').update(data).digest('hex');
 const root = process.cwd();
 const output = process.env.BUILD_DIR || path.join(root, '.build');
 const maximum = 8 * 1024 * 1024;
+const SUB_UA = 'FlClash/0.8.98';
+
+function fetchViaSocks5(url, proxy) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('curl', [
+      '-sS', '-L', '--max-time', '60',
+      '-w', '\n__HTTP_CODE__%{http_code}',
+      '--config', '-'
+    ], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const chunks = [];
+    let total = 0;
+    child.stdout.on('data', c => {
+      total += c.length;
+      if (total > maximum + 1024) {
+        child.kill('SIGKILL');
+        reject(new Error('Subscription exceeds size limit'));
+        return;
+      }
+      chunks.push(c);
+    });
+    child.on('error', () => reject(new Error('Subscription download failed: proxy curl error')));
+    child.on('close', code => {
+      const out = Buffer.concat(chunks).toString('utf8');
+      const idx = out.lastIndexOf('\n__HTTP_CODE__');
+      const httpCode = idx >= 0 ? Number(out.slice(idx + 14).trim()) : 0;
+      if (code !== 0 || httpCode < 200 || httpCode >= 300) {
+        reject(new Error(`Subscription download failed: HTTP ${httpCode || 'proxy-err'}`));
+        return;
+      }
+      resolve(out.slice(0, idx));
+    });
+    const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const cfg = [
+      `url = "${esc(url)}"`,
+      `user-agent = "${esc(SUB_UA)}"`,
+      `proxy = "socks5h://${esc(proxy.server)}:${proxy.port}"`,
+      `proxy-user = "${esc(proxy.username)}:${esc(proxy.password)}"`,
+      ''
+    ].join('\n');
+    child.stdin.end(cfg);
+  });
+}
 
 async function main() {
+  // Credentials are injected in memory, never checked into this public repository.
+  const privateJson = process.env.IPROYAL_PROXY_JSON;
+  if (!privateJson) throw new Error('Private IPRoyal proxy secret is required');
+  let privateProxy;
+  try { privateProxy = JSON.parse(privateJson); }
+  catch { throw new Error('Private IPRoyal proxy secret is not valid JSON'); }
+
   let text;
   if (process.env.SUBSCRIPTION_INPUT) {
     text = await fs.readFile(process.env.SUBSCRIPTION_INPUT, 'utf8');
@@ -19,11 +69,16 @@ async function main() {
       throw new Error('A valid HTTPS subscription secret is required');
     }
     const response = await fetch(url, {
-      headers: { 'User-Agent': 'FlClash/0.8.98' },
+      headers: { 'User-Agent': SUB_UA },
       signal: AbortSignal.timeout(60000)
     });
-    if (!response.ok) throw new Error(`Subscription download failed: HTTP ${response.status}`);
-    text = await response.text();
+    if (response.ok) {
+      text = await response.text();
+    } else if (response.status === 403 && privateProxy?.server && privateProxy?.port && privateProxy?.username && privateProxy?.password) {
+      text = await fetchViaSocks5(url, privateProxy);
+    } else {
+      throw new Error(`Subscription download failed: HTTP ${response.status}`);
+    }
   }
   if (Buffer.byteLength(text) > maximum) throw new Error('Subscription exceeds size limit');
   const source = YAML.parse(text, { maxAliasCount: 100 });
@@ -31,12 +86,6 @@ async function main() {
     throw new Error('Upstream must be a complete Clash/Mihomo YAML subscription with proxies');
   }
   const script = await fs.readFile(path.join(root, 'reWrite.js'), 'utf8');
-  // Credentials are injected in memory, never checked into this public repository.
-  const privateJson = process.env.IPROYAL_PROXY_JSON;
-  if (!privateJson) throw new Error('Private IPRoyal proxy secret is required');
-  let privateProxy;
-  try { privateProxy = JSON.parse(privateJson); }
-  catch { throw new Error('Private IPRoyal proxy secret is not valid JSON'); }
   const context = vm.createContext({ config: structuredClone(source), IPROYAL_PROXY_INJECT: privateProxy });
   // This executes the repository owner's trusted script, not untrusted third-party JS.
   // node:vm is a compatibility boundary, not a security sandbox.

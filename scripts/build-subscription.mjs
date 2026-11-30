@@ -19,7 +19,7 @@ async function main() {
       throw new Error('A valid HTTPS subscription secret is required');
     }
     const response = await fetch(url, {
-      headers: { 'User-Agent': 'clash.meta' },
+      headers: { 'User-Agent': 'FlClash/0.8.98' },
       signal: AbortSignal.timeout(60000)
     });
     if (!response.ok) throw new Error(`Subscription download failed: HTTP ${response.status}`);

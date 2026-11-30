@@ -23,14 +23,14 @@
 // 一、Tailscale和内网。Tailnet必须先于一般private规则。
 const TS_PROXY_NAME = "tailnet";
 // 前置与最终出口均显式固定；不按地区排序或测速自动换节点。
-const IPROYAL_FRONT_NODE = "🇭🇰 香港S10 | IEPL";
+const IPROYAL_FRONT_NODE = "新加坡-SG-1-流量倍率:1.0";
 const IPROYAL_PROXY_NAME = "Webshare 新加坡固定";
 const AI_FIXED_GROUP = "🔒 Claude";
 const CHATGPT_GROUP = "🔒 ChatGPT";
 const GEMINI_GROUP = "♊ Gemini";
 const GOOGLE_SG_GROUP = "🇸🇬 谷歌固定";
 const X_GROUP = "𝕏 X / Twitter";
-const US_FIXED_NODE = "🇺🇲 美国S01 | IEPL | x1.5";
+const US_FIXED_NODE = "美国-US-2-流量倍率:1.0";
 const TS_AUTH_KEY = ""; // 不在同步脚本里放密钥。
 // 新设备：日志级别info → 对tailnet点测速 → 日志搜索To start → 打开授权链接批准。
 const TAILSCALE_RULES = [
@@ -908,12 +908,21 @@ const JP_PATTERN = /日本|🇯🇵|(?:^|[^a-z])JP(?:[^a-z]|$)|Japan|Tokyo|Osaka
 const UK_PATTERN = /英国|英國|🇬🇧|(?:^|[^a-z])UK(?:[^a-z]|$)|United Kingdom|London|伦敦/i;
 // 候选同时排除两家交易所各自受限的地区：美/加/港/新/日/印/英等都不进候选。
 const EXCHANGE_REGION_PATTERN = /韩国|韓國|德国|德國|法国|法國|澳大利亚|澳洲|土耳其|🇰🇷|🇩🇪|🇫🇷|🇦🇺|🇹🇷/i;
+// 一枝红梅实测 24h 严重丢包/失效的节点，排除出自动选择、下载与主力候选（仍保留在手动切换末尾应急）。
+const POOR_NODE_PATTERN = /香港-HK-[12]|台湾-TW-[12]|日本-OS-3/i;
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function unique(values) { return [...new Set(values)]; }
 function nonempty(values) { return values.length ? unique(values) : ["REJECT"]; }
 function rateOf(name) {
   const m = name.match(/倍率\s*[:：]?\s*(\d+(?:\.\d+)?)/) || name.match(/(?:^|[^a-z])[x×]\s*(\d+(?:\.\d+)?)/i) || name.match(/(\d+(?:\.\d+)?)\s*[x×倍]/i);
   return m ? parseFloat(m[1]) : NaN;
+}
+function rankByOrder(values, patterns) {
+  const rank = (name) => {
+    const idx = patterns.findIndex(re => re.test(name));
+    return idx === -1 ? 99 : idx;
+  };
+  return [...values].sort((a, b) => rank(a) - rank(b));
 }
 function fixedCandidates(names, pattern) {
   return names.filter(name => pattern.test(name))
@@ -938,7 +947,7 @@ function main(config) {
 
   const sourceProxies = (config.proxies || []).filter(p => p && p.name && p.name !== TS_PROXY_NAME && p.name !== IPROYAL_PROXY_NAME && p.name !== "IPRoyal 新加坡固定");
   const nodes = sourceProxies.filter(p => !["direct","reject","reject-drop","compatible"].includes(String(p.type || "").toLowerCase()))
-    .filter(p => !/剩余|到期|有效期|官网|重置|套餐|流量[:：]/.test(p.name));
+    .filter(p => !/剩余|到期|有效期|官网|重置|套餐|流量[:：]|-V6-/i.test(p.name));
   const names = unique(nodes.map(p => p.name));
   // 私有构建注入；直接在客户端运行公开脚本时无凭据，AI 只会 REJECT。
   const supplied = typeof IPROYAL_PROXY_INJECT === "undefined" ? null : IPROYAL_PROXY_INJECT;
@@ -956,38 +965,60 @@ function main(config) {
       udp:false, "dialer-proxy":IPROYAL_FRONT_NODE};
   }
 
-  const us = fixedCandidates(names, US_PATTERN);
-  const hk = ieplFirst(fixedCandidates(names, HK_PATTERN));
-  const hkCline = [...hk].sort((a,b) => (/香港S09\s*\|\s*IEPL/i.test(b)?1:0) - (/香港S09\s*\|\s*IEPL/i.test(a)?1:0));
-  // DeepSeek 只用香港 IEPL：排除 IPRoyal 的前置节点，避免两条流量抢同一条入口。
-  const hkIepl = hk.filter(name => /IEPL/i.test(name) && name !== IPROYAL_FRONT_NODE);
-  const hkDeepSeek = hkIepl.length ? hkIepl : hk;
-  const sg = ieplFirst(fixedCandidates(names, SG_PATTERN));
+  // 按 24h 实测稳定性排序各地区候选，并隔离 AI 固定前置（SG-1）与劣质节点（HK-1/2、TW-1/2、OS-3）。
+  const us = rankByOrder(fixedCandidates(names, US_PATTERN), [/美国-US-2/i, /美国-US-1/i, /美国-US-3/i]);
+  const sg = rankByOrder(ieplFirst(fixedCandidates(names, SG_PATTERN)), [/新加坡-SG-2/i, /新加坡-SG-1/i]);
   const uk = ieplFirst(fixedCandidates(names, UK_PATTERN));
-  const jpPreferredOrder = [/日本S10\s*\|\s*IEPL/i, /日本S09\s*\|\s*IEPL/i, /日本S07\s*\|\s*IEPL/i, /日本S11\s*\|\s*IEPL/i];
-  const jpRank = (name) => { const idx = jpPreferredOrder.findIndex(re => re.test(name)); return idx === -1 ? 99 : idx; };
-  const jp = [...ieplFirst(fixedCandidates(names, JP_PATTERN))].sort((a, b) => jpRank(a) - jpRank(b));
-  // 台湾优先，其后按备用地区补位；候选为空时由 nonempty 回落到 REJECT。
-  const exchange = [...ieplFirst(fixedCandidates(names, TW_PATTERN)), ...fixedCandidates(names, EXCHANGE_REGION_PATTERN)]
-    .filter((name, i, all) => all.indexOf(name) === i);
+  const jp = rankByOrder(
+    ieplFirst(fixedCandidates(names, JP_PATTERN)).filter(n => !POOR_NODE_PATTERN.test(n)),
+    [/日本-TY-5-HY2/i, /日本-TY-4-HY2/i, /日本-TY-2/i, /日本-OS-2/i, /日本-TY-3/i, /日本-OS-1/i]
+  );
+  const hkRaw = ieplFirst(fixedCandidates(names, HK_PATTERN));
+  // 一枝红梅香港直连丢包严重，原香港组（GitHub/E-Hentai/Cline）优先由 SG-2 与优选日本/美西承接，香港节点垫底。
+  const asiaPreferred = unique([
+    ...sg.filter(n => n !== IPROYAL_FRONT_NODE),
+    ...jp,
+    ...us.slice(0, 1),
+    ...hkRaw
+  ]);
+  const hkFixed = asiaPreferred;
+  const hkCline = asiaPreferred;
+  // DeepSeek 使用新加坡/日本优选节点（实测 SG-2 99.76% 且抓取正常），排除 Webshare 前置 SG-1。
+  const hkDeepSeek = unique([
+    ...sg.filter(n => n !== IPROYAL_FRONT_NODE),
+    ...jp
+  ]);
+  // 交易所（Bybit/OKX）：24h 实测澳大利亚 AU-2（99.76%/晚高峰 100%）优先，德国 DE-3 备选；剔除劣质台湾节点。
+  const exchange = rankByOrder(
+    fixedCandidates(names, EXCHANGE_REGION_PATTERN).filter(n => !POOR_NODE_PATTERN.test(n)),
+    [/澳大利亚-AU-2/i, /澳大利亚-AU-1/i, /德国-DE-3/i, /德国-DE-2/i, /澳大利亚-AU-3/i]
+  );
   const downloads = names.filter(name => /下载/.test(name) || rateOf(name) <= 0.1)
     .filter(name => !/免费|免費|到期|剩余|有效期|官网|流量[:：]/.test(name));
   downloads.sort((a,b) => (isNaN(rateOf(a))?1:rateOf(a)) - (isNaN(rateOf(b))?1:rateOf(b)));
 
-  // 下载分流（方案A：仅2组）：按倍率升序扁平放入 fallback（0.01x -> 0.8x -> 日/港1x兜底），排除 >1x 高倍率及 IPRoyal 前置。
+  // 下载分流（方案A：仅2组）：按倍率升序扁平放入 fallback（0.1x 荷兰 -> 0.2x -> 0.5x/0.6x -> 0.9x/1x 兜底），
+  // 排除 >1x 高倍率、劣质节点及 Webshare 前置 SG-1。
   const effectiveRate = (name) => { const r = rateOf(name); return isNaN(r) ? 1 : r; };
-  const downloadPool = names.filter(name => name !== IPROYAL_FRONT_NODE && !/免费|免費|到期|剩余|有效期|官网|重置|套餐|流量[:：]/.test(name));
+  const downloadPool = names.filter(name =>
+    name !== IPROYAL_FRONT_NODE &&
+    !POOR_NODE_PATTERN.test(name) &&
+    !/免费|免費|到期|剩余|有效期|官网|重置|套餐|流量[:：]/.test(name)
+  );
   const ultraCheap = downloadPool.filter(name => effectiveRate(name) < 0.5)
     .sort((a,b) => effectiveRate(a) - effectiveRate(b));
   const cheapDiscount = downloadPool.filter(name => effectiveRate(name) >= 0.5 && effectiveRate(name) < 1)
     .sort((a,b) => effectiveRate(a) - effectiveRate(b));
-  const normalJpHk = ieplFirst(downloadPool.filter(name => effectiveRate(name) === 1 && (JP_PATTERN.test(name) || HK_PATTERN.test(name))));
+  const normalFallback = rankByOrder(
+    downloadPool.filter(name => effectiveRate(name) === 1),
+    [/新加坡-SG-2/i, /美国-US-2/i, /日本-TY-2/i]
+  );
 
   const downloadOrderedNodes = unique([
     ...ultraCheap,
     ...cheapDiscount,
     ...downloads,
-    ...normalJpHk
+    ...normalFallback
   ]);
   const downloadAutoGroup = {
     name: "📥 下载自动",
@@ -997,30 +1028,40 @@ function main(config) {
     proxies: nonempty(downloadOrderedNodes)
   };
 
+  // 自动选择池：排除 Webshare 前置 SG-1、劣质节点与高倍率（>1.2x）节点。
+  const autoPool = names.filter(name =>
+    name !== IPROYAL_FRONT_NODE &&
+    !POOR_NODE_PATTERN.test(name) &&
+    effectiveRate(name) <= 1.2
+  );
+  const manualOrdered = rankByOrder(names, [
+    /新加坡-SG-2/i, /美国-US-2/i, /日本-TY-5-HY2/i, /荷兰-NL-4/i, /新加坡-SG-1/i, /美国-US-1/i, /日本-TY-4-HY2/i
+  ]);
+
   // 保留常用的两套控制：个人网站跟手动切换，其他流量由默认代理决定。
   // 新 AI 组首项保留原出口，不引入自动换节点。
   const groups = [
-    selected("🌎 个人规则",["🚀 手动切换","♻️ 自动选择",...names]),
-    selected("🚀 手动切换",names),
-    selected("🌐 默认代理",["♻️ 自动选择","🚀 手动切换",...names]),
-    auto("♻️ 自动选择",names),
+    selected("🌎 个人规则",["🚀 手动切换","♻️ 自动选择",...manualOrdered]),
+    selected("🚀 手动切换",manualOrdered),
+    selected("🌐 默认代理",["♻️ 自动选择","🚀 手动切换",...manualOrdered]),
+    auto("♻️ 自动选择",autoPool.length ? autoPool : manualOrdered),
     // 用户已确认启用此唯一出口；首项不是自动挑选，失败也不切到其他节点。
     selected(AI_FIXED_GROUP,iproyal?[IPROYAL_PROXY_NAME,"REJECT"]:["REJECT"]),
     selected(CHATGPT_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
     selected(GEMINI_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
-    // 首项即默认出口，保持 DeepSeek 原候选顺序。
+    // 首项即默认出口，优先 SG-2 其次优选日本，不抢 Webshare 前置。
     selected(DEEPSEEK_GROUP,hkDeepSeek),
     // 搜索、YouTube 默认固定出口，也可手动选“🚀 手动切换”联动。
     selected(GOOGLE_SG_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
     // X/Twitter 默认固定新加坡落地，也可手动选“🚀 手动切换”联动。
     selected(X_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
     selected("💲 美国规则",["REJECT",...us]),
-    selected("🇭🇰 香港固定",["REJECT",...hk]),
+    selected("🇭🇰 香港固定",["REJECT",...hkFixed]),
     selected("🇭🇰 香港规则",["REJECT",...hkCline]),
     selected("🇸🇬 WorkBuddy",["REJECT",...sg]),
     selected("📥 下载手动",["📥 下载自动","🚀 手动切换","🌎 个人规则",...downloadOrderedNodes]),
     downloadAutoGroup,
-    selected("☁️ 云盘服务",["DIRECT","♻️ 自动选择","🚀 手动切换","🌐 默认代理",...names]),
+    selected("☁️ 云盘服务",["DIRECT","♻️ 自动选择","🚀 手动切换","🌐 默认代理",...manualOrdered]),
     // FCM 默认跟随固定新加坡出口，移除 DIRECT 防止已缓存选择的客户端继续从大陆直连 Google。
     selected("📢 谷歌FCM",[GOOGLE_SG_GROUP,"REJECT","🚀 手动切换"]),
     selected("🛰️ Tailnet",[TS_PROXY_NAME,"DIRECT"]),

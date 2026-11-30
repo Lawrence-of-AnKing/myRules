@@ -8,7 +8,7 @@
 // 3. 不再生成美国/香港/日本等地区节点组；国家只用于后台筛选固定用途的候选节点。
 // 4. AI 分组连续排列：🔒 Claude → 🔒 ChatGPT → ♊ Gemini → 🐳 DeepSeek。
 //    Claude 只允许新加坡固定出口和 REJECT；ChatGPT/Gemini 默认仍是新加坡固定出口，
-//    ChatGPT/Gemini/谷歌固定/X 默认仍是新加坡固定出口，可选“🚀 手动切换”并跟随它，不平铺机场节点，不挂自动组。
+//    ChatGPT/Gemini/谷歌固定/社区（X 与常用论坛）默认仍是新加坡固定出口，可选“🚀 手动切换”并跟随它，不平铺机场节点，不挂自动组。
 //    DeepSeek 仍用原来的香港 IEPL 候选。重命名后旧组的本机选择不会迁移，请核对一次。
 // 5. “☁️ 云盘服务”仍是PikPak/CloudDrive，不是OneDrive；115保留直连。
 // 6. “🛰️ Tailnet”：安卓选tailnet；装有官方Tailscale的电脑选DIRECT，各端选一次即可。
@@ -29,7 +29,7 @@ const AI_FIXED_GROUP = "🔒 Claude";
 const CHATGPT_GROUP = "🔒 ChatGPT";
 const GEMINI_GROUP = "♊ Gemini";
 const GOOGLE_SG_GROUP = "🇸🇬 谷歌固定";
-const X_GROUP = "𝕏 X / Twitter";
+const X_GROUP = "💬 社区";
 const US_FIXED_NODE = "美国-US-2-流量倍率:1.0";
 const TS_AUTH_KEY = ""; // 不在同步脚本里放密钥。
 // 新设备：日志级别info → 对tailnet点测速 → 日志搜索To start → 打开授权链接批准。
@@ -72,14 +72,6 @@ const ANTHROPIC_RULES = [
   "DOMAIN,challenges.cloudflare.com,🔒 Claude",
   "DOMAIN-SUFFIX,ippure.com,🔒 Claude",
   "DOMAIN-SUFFIX,ping0.cc,🔒 Claude",
-  // 常用论坛（linux.do / NodeSeek / V2EX）统一走稳定新加坡落地，主站与静态资源、图床同出口。
-  "DOMAIN-SUFFIX,linux.do,🔒 Claude",
-  "DOMAIN-SUFFIX,ldstatic.com,🔒 Claude",
-  "DOMAIN-SUFFIX,nodeseek.com,🔒 Claude",
-  "DOMAIN-SUFFIX,nodeseek.org,🔒 Claude",
-  "DOMAIN-SUFFIX,v2ex.com,🔒 Claude",
-  "DOMAIN-SUFFIX,v2ex.co,🔒 Claude",
-  "DOMAIN-SUFFIX,v2core.com,🔒 Claude",
   "DOMAIN-SUFFIX,statsigapi.net,🔒 Claude",
   "DOMAIN-SUFFIX,statsig.com,🔒 Claude",
   "DOMAIN-SUFFIX,statsig.org,🔒 Claude",
@@ -156,21 +148,30 @@ const US_RULES = [
   "DOMAIN-SUFFIX,x.ai,💲 美国规则",
   "DOMAIN-SUFFIX,grok.com,💲 美国规则"
 ];
+// 社区：X/Twitter 与常用论坛（linux.do / NodeSeek / V2EX）默认同走固定新加坡落地，
+// 主站与静态资源、图床同出口；论坛默认出口与 challenges.cloudflare.com 一致，Turnstile 不分裂。
 const X_RULES = [
-  "DOMAIN-SUFFIX,x.com,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,twitter.com,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,t.co,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,twttr.com,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,twttr.net,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,twitter.jp,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,twimg.com,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,twimg.edgesuite.net,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,twtrcdn.com,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,periscope.tv,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,pscp.tv,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,ads-twitter.com,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,twitterflightschool.com,𝕏 X / Twitter",
-  "DOMAIN-SUFFIX,twittercommunity.com,𝕏 X / Twitter"
+  "DOMAIN-SUFFIX,linux.do,💬 社区",
+  "DOMAIN-SUFFIX,ldstatic.com,💬 社区",
+  "DOMAIN-SUFFIX,nodeseek.com,💬 社区",
+  "DOMAIN-SUFFIX,nodeseek.org,💬 社区",
+  "DOMAIN-SUFFIX,v2ex.com,💬 社区",
+  "DOMAIN-SUFFIX,v2ex.co,💬 社区",
+  "DOMAIN-SUFFIX,v2core.com,💬 社区",
+  "DOMAIN-SUFFIX,x.com,💬 社区",
+  "DOMAIN-SUFFIX,twitter.com,💬 社区",
+  "DOMAIN-SUFFIX,t.co,💬 社区",
+  "DOMAIN-SUFFIX,twttr.com,💬 社区",
+  "DOMAIN-SUFFIX,twttr.net,💬 社区",
+  "DOMAIN-SUFFIX,twitter.jp,💬 社区",
+  "DOMAIN-SUFFIX,twimg.com,💬 社区",
+  "DOMAIN-SUFFIX,twimg.edgesuite.net,💬 社区",
+  "DOMAIN-SUFFIX,twtrcdn.com,💬 社区",
+  "DOMAIN-SUFFIX,periscope.tv,💬 社区",
+  "DOMAIN-SUFFIX,pscp.tv,💬 社区",
+  "DOMAIN-SUFFIX,ads-twitter.com,💬 社区",
+  "DOMAIN-SUFFIX,twitterflightschool.com,💬 社区",
+  "DOMAIN-SUFFIX,twittercommunity.com,💬 社区"
 ];
 const AI_RULES = [...DEEPSEEK_RULES, ...ANTHROPIC_RULES, ...OPENAI_RULES, ...US_RULES, ...X_RULES];
 
@@ -1058,7 +1059,7 @@ function main(config) {
     selected(DEEPSEEK_GROUP,hkDeepSeek),
     // 搜索、YouTube 默认固定出口，也可手动选“🚀 手动切换”联动。
     selected(GOOGLE_SG_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
-    // X/Twitter 默认固定新加坡落地，也可手动选“🚀 手动切换”联动。
+    // 社区（X/Twitter 与常用论坛）默认固定新加坡落地，也可手动选“🚀 手动切换”联动。
     selected(X_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
     selected("💲 美国规则",["REJECT",...us]),
     selected("🇭🇰 香港固定",["REJECT",...hkFixed]),

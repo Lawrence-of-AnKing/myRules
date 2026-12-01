@@ -265,6 +265,7 @@ const GOOGLE_RULES = [
   "AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.com)),REJECT",
   "AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googleapis.com)),REJECT",
   "AND,((NETWORK,UDP),(DOMAIN-SUFFIX,gstatic.com)),REJECT",
+  "AND,((NETWORK,UDP),(DOMAIN-SUFFIX,recaptcha.net)),REJECT",
   "AND,((NETWORK,UDP),(DOMAIN-SUFFIX,googleusercontent.com)),REJECT",
   "AND,((NETWORK,UDP),(DOMAIN-SUFFIX,youtube.com)),REJECT",
   "AND,((NETWORK,UDP),(DOMAIN-SUFFIX,google.cn)),REJECT",
@@ -297,6 +298,7 @@ const GOOGLE_RULES = [
   "DOMAIN-SUFFIX,google.co.jp,🇸🇬 谷歌固定",
   "DOMAIN-SUFFIX,gstatic.com,🇸🇬 谷歌固定",
   "DOMAIN-SUFFIX,gstatic.cn,🇸🇬 谷歌固定",
+  "DOMAIN-SUFFIX,recaptcha.net,🇸🇬 谷歌固定",
   "DOMAIN-SUFFIX,googleapis.com,🇸🇬 谷歌固定",
   "DOMAIN-SUFFIX,googleapis.cn,🇸🇬 谷歌固定",
   "DOMAIN-SUFFIX,googleusercontent.com,🇸🇬 谷歌固定",
@@ -770,14 +772,18 @@ const DNS_SETTINGS = {
     "223.5.5.5",
     "119.29.29.29"
   ],
+  // 专供代理节点自身域名解析，与主解析器 fallback 隔离，防止海外入口节点在冷启动时与带代理后缀的 fallback 形成死锁。
+  "proxy-server-nameserver": [
+    "https://doh.pub/dns-query",
+    "https://dns.alidns.com/dns-query"
+  ],
   "nameserver": [
     "https://doh.pub/dns-query",
     "https://dns.alidns.com/dns-query"
   ],
   "fallback": [
-    "tls://8.8.4.4",
-    "tls://1.1.1.1",
-    "https://1.1.1.1/dns-query"
+    "https://1.1.1.1/dns-query#🌐 默认代理",
+    "https://8.8.4.4/dns-query#🌐 默认代理"
   ],
   "fallback-filter": {
     "geoip": true,
@@ -826,6 +832,11 @@ const DNS_SETTINGS = {
     // 所有 .cn 结尾或与 ChinaDomain 重叠的 Google 域用精确域名键显式覆盖 rule-set:ChinaDomain 的 +.cn，
     // 防止同级 rule-set 竞争时被国内 DNS 抢先解析成 180.163.x.x 大陆 IP。
     "+.google.cn,+.googleapis.cn,+.gstatic.cn,+.g.cn,+.ggpht.cn,+.doubleclick.cn,+.googleadsserving.cn,+.googlecnapps.cn,+.gstaticcnapps.cn,+.gkecnapps.cn,+.265.com,+.gvt2-cn.com": [
+      "https://1.1.1.1/dns-query#🇸🇬 谷歌固定",
+      "https://8.8.8.8/dns-query#🇸🇬 谷歌固定"
+    ],
+    // 登录与 reCAPTCHA 核心域显式直配固定新加坡纯 IP DoH，确保远程规则集冷启动未就绪时也不回退至通用 fallback。
+    "+.recaptcha.net,+.google.com,+.gstatic.com,+.googleapis.com,+.googleusercontent.com": [
       "https://1.1.1.1/dns-query#🇸🇬 谷歌固定",
       "https://8.8.8.8/dns-query#🇸🇬 谷歌固定"
     ],

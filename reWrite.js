@@ -67,9 +67,10 @@ const ANTHROPIC_RULES = [
   "DOMAIN,anthropic.com.cdn.cloudflare.net,🔒 Claude",
   "DOMAIN,cdn.usefathom.com,🔒 Claude",
   "DOMAIN,anthropic-com.ghost.io,🔒 Claude",
-  // 共享验证、遥测、客服与鉴权域名统一收口至固定新加坡出口，
+  // 共享验证（Cloudflare Turnstile / hCaptcha）、遥测、客服与鉴权域名统一收口至固定新加坡出口，
   // 并将强 Turnstile 校验站与测 IP 站（ippure/ping0）同组对齐，避免主站与验证 IP 分裂及机场 SNI 审计拦截。
   "DOMAIN,challenges.cloudflare.com,🔒 Claude",
+  "DOMAIN-SUFFIX,hcaptcha.com,🔒 Claude",
   "DOMAIN-SUFFIX,ippure.com,🔒 Claude",
   "DOMAIN-SUFFIX,ping0.cc,🔒 Claude",
   "DOMAIN-SUFFIX,statsigapi.net,🔒 Claude",

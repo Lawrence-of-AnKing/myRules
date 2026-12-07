@@ -177,6 +177,20 @@ const X_RULES = [
 const AI_RULES = [...DEEPSEEK_RULES, ...ANTHROPIC_RULES, ...OPENAI_RULES, ...US_RULES, ...X_RULES];
 
 // 三、系统服务与OneDrive。用途例外先于宽泛的微软/Apple/CDN规则。
+// 美区 Apple ID 登录鉴权、iCloud 网页/同步控制面与 IMAP/SMTP 邮件走默认代理
+// （实测直连美国 17.x 晚高峰 20% 丢包）；App Store、静态 CDN、国区云上贵州（icloud.com.cn）
+// 与照片/云盘大文件块（icloud-content.com）保留直连。
+const APPLE_PROXY_RULES = [
+  "DOMAIN,idmsa.apple.com,🌐 默认代理",
+  "DOMAIN,appleid.apple.com,🌐 默认代理",
+  "DOMAIN,account.apple.com,🌐 默认代理",
+  "DOMAIN,gsa.apple.com,🌐 默认代理",
+  "DOMAIN,gsas.apple.com,🌐 默认代理",
+  "DOMAIN,id.apple.com,🌐 默认代理",
+  "DOMAIN,iforgot.apple.com,🌐 默认代理",
+  "DOMAIN-SUFFIX,mail.me.com,🌐 默认代理",
+  "DOMAIN-SUFFIX,icloud.com,🌐 默认代理"
+];
 const APPLE_DIRECT_RULES = [
   "DOMAIN,apple.comscoreresearch.com,DIRECT",
   "DOMAIN-SUFFIX,aaplimg.com,DIRECT",
@@ -190,7 +204,6 @@ const APPLE_DIRECT_RULES = [
   "DOMAIN-SUFFIX,appstore.com,DIRECT",
   "DOMAIN-SUFFIX,cdn-apple.com,DIRECT",
   "DOMAIN-SUFFIX,icloud-content.com,DIRECT",
-  "DOMAIN-SUFFIX,icloud.com,DIRECT",
   "DOMAIN-SUFFIX,icloud.com.cn,DIRECT",
   "DOMAIN-SUFFIX,itunes.com,DIRECT",
   "DOMAIN-SUFFIX,me.com,DIRECT",
@@ -851,6 +864,17 @@ const DNS_SETTINGS = {
       "https://dns.alidns.com/dns-query",
       "223.5.5.5"
     ],
+    // 美区 Apple ID 登录与 iCloud 网页/邮件走默认代理，DNS 同出口解析；
+    // 精确/窄后缀优先覆盖下方直连的 +.apple.com / +.me.com。
+    "idmsa.apple.com,appleid.apple.com,account.apple.com,gsa.apple.com,gsas.apple.com,id.apple.com,iforgot.apple.com,+.mail.me.com,+.icloud.com": [
+      "https://1.1.1.1/dns-query#🌐 默认代理",
+      "https://8.8.4.4/dns-query#🌐 默认代理"
+    ],
+    // 保留直连的 Apple 静态/下载/云上贵州与大文件域走国内 DoH，避免香港边缘 IP 触发 geoip:CN fallback 漂移。
+    "+.icloud-content.com,+.icloud.com.cn,+.apple.com.cn,+.apple.com,+.me.com,+.aaplimg.com,+.cdn-apple.com,+.mzstatic.com,+.apple-dns.net,+.apple-cloudkit.com,+.apple-mapkit.com,+.appstore.com,+.itunes.com": [
+      "https://doh.pub/dns-query",
+      "https://dns.alidns.com/dns-query"
+    ],
     // 改用与 rules 同源的 MetaCubeX ChinaDomain/PrivateDomain 规则集，摆脱客户端自带
     // Loyalsoldier/geosite.dat 将 google-cn 混入 geosite:cn 导致的送中污染。
     "rule-set:ChinaDomain,PrivateDomain": [
@@ -901,7 +925,7 @@ const SNIFFER_SETTINGS = {
       "override-destination": false
     },
     "TLS": {
-      "ports": [443, 8443]
+      "ports": [443, 465, 993, 8443]
     },
     "QUIC": {
       "ports": [443, 8443]
@@ -1100,7 +1124,7 @@ function main(config) {
     {name:"jp-slot-2", type:"mixed", port:17905, listen:"127.0.0.1", proxy:jp[1] || "REJECT"},
     {name:"jp-slot-3", type:"mixed", port:17906, listen:"127.0.0.1", proxy:jp[2] || "REJECT"}
   ];
-  config.rules = [...TAILSCALE_RULES, ...LOCAL_RULES, ...AI_RULES, ...PUSH_RULES, ...ONEDRIVE_RULES, ...APPLE_DIRECT_RULES, ...MICROSOFT_DIRECT_RULES, ...UPDATE_DIRECT_RULES, ...MY_CUSTOM_RULES, ...BASE_RULES];
+  config.rules = [...TAILSCALE_RULES, ...LOCAL_RULES, ...AI_RULES, ...PUSH_RULES, ...ONEDRIVE_RULES, ...APPLE_PROXY_RULES, ...APPLE_DIRECT_RULES, ...MICROSOFT_DIRECT_RULES, ...UPDATE_DIRECT_RULES, ...MY_CUSTOM_RULES, ...BASE_RULES];
   if (config.tun) config.tun = Object.assign({},config.tun,TUN_TAILSCALE_SETTINGS);
   return config;
 }

@@ -636,6 +636,9 @@ const BASE_RULES = [
   "RULE-SET,ChinaDomain,DIRECT",
   // 未列入国内域名集的 CDN 也解析实际 IP 后判断归属，不能用 no-resolve 跳过国内兜底。
   "RULE-SET,ChinaIP,DIRECT",
+  // 封堵境外公共 STUN UDP（如 stun.cloudflare.com 等），防止 WebRTC 借默认代理 UDP 出口分裂；
+  // 置于 Private / ChinaDomain / ChinaIP 之后且不按裸端口封 3478，确保 Tailscale 与国内音视频打洞零误伤。
+  "AND,((NETWORK,UDP),(DOMAIN-KEYWORD,stun)),REJECT",
   "MATCH,🌐 默认代理"
 ];
 

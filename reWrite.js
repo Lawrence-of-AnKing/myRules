@@ -419,11 +419,12 @@ const MY_CUSTOM_RULES = [
   "DOMAIN-SUFFIX,z-library.sk,🌎 个人规则",
   "DOMAIN-SUFFIX,play.hbomax.com,🌎 个人规则",
   "DOMAIN-SUFFIX,raindrop.io,🌎 个人规则",
-  // Webshare 服务端规则集直接拒绝 *.stripe.com（SOCKS5 0x02）；
-  // 三条 Stripe 域名同组走普通代理，避免付款页打不开或 Stripe Radar 跨 IP 风控。
+  // Webshare 服务端规则集直接拒绝 *.stripe.com 与 api.link.com（SOCKS5 0x02）；
+  // Stripe 及 Stripe Link（link.com）四条域名同组走普通代理，避免付款页打不开或跨 IP 风控。
   "DOMAIN-SUFFIX,stripe.com,🌎 个人规则",
   "DOMAIN-SUFFIX,stripe.network,🌎 个人规则",
   "DOMAIN-SUFFIX,stripecdn.com,🌎 个人规则",
+  "DOMAIN-SUFFIX,link.com,🌎 个人规则",
   "DOMAIN-SUFFIX,nyaa.si,🌎 个人规则",
   "DOMAIN-SUFFIX,seedhub.cc,🌎 个人规则",
   "DOMAIN-SUFFIX,chaospace.xyz,🌎 个人规则",

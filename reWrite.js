@@ -978,6 +978,39 @@ function main(config) {
   const names = unique(nodes.map(p => p.name));
   // 私有构建注入；直接在客户端运行公开脚本时无凭据，AI 只会 REJECT。
   const supplied = typeof IPROYAL_PROXY_INJECT === "undefined" ? null : IPROYAL_PROXY_INJECT;
+  // 上游机场节点自身域名/IP 动态加入 DIRECT（并配国内 DoH 与 fake-ip-filter），
+  // 防止局域网内独立代理实例（如 Ubuntu landing-proxy）连接前置节点时被亚瑟透明代理二次转发（双层套娃双倍计费）。
+  // 公开源码不硬编码任何节点地址，同时显式排除固定落地代理地址（supplied.server）。
+  const isPrivateOrLocalHost = (h) =>
+    !h || h === "localhost" || h === "::1" ||
+    /^(?:127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(h);
+  const suppliedServer = supplied && typeof supplied.server === "string" ? supplied.server.trim().toLowerCase() : "";
+  const proxyServerRules = [];
+  const proxyServerDomains = [];
+  const seenProxyServers = new Set();
+  for (const node of nodes) {
+    const srv = String(node.server || "").trim().toLowerCase();
+    if (!srv || srv === suppliedServer || isPrivateOrLocalHost(srv) || seenProxyServers.has(srv)) continue;
+    seenProxyServers.add(srv);
+    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(srv)) {
+      proxyServerRules.push(`IP-CIDR,${srv}/32,DIRECT,no-resolve`);
+    } else if (srv.includes(":")) {
+      proxyServerRules.push(`IP-CIDR6,${srv}/128,DIRECT,no-resolve`);
+    } else if (srv.includes(".") && /^[a-z0-9.-]+$/.test(srv)) {
+      proxyServerRules.push(`DOMAIN,${srv},DIRECT`);
+      proxyServerDomains.push(srv);
+    }
+  }
+  if (proxyServerDomains.length) {
+    config.dns["fake-ip-filter"] = unique([...(config.dns["fake-ip-filter"] || []), ...proxyServerDomains]);
+    const policyKey = proxyServerDomains.join(",");
+    if (!config.dns["nameserver-policy"][policyKey]) {
+      config.dns["nameserver-policy"][policyKey] = [
+        "https://doh.pub/dns-query",
+        "https://dns.alidns.com/dns-query"
+      ];
+    }
+  }
   let iproyal = null;
   if (supplied) {
     if (!names.includes(IPROYAL_FRONT_NODE)) throw new Error("Fixed IPRoyal front node is missing");
@@ -1109,7 +1142,7 @@ function main(config) {
     {name:"jp-slot-2", type:"mixed", port:17905, listen:"127.0.0.1", proxy:jp[1] || "REJECT"},
     {name:"jp-slot-3", type:"mixed", port:17906, listen:"127.0.0.1", proxy:jp[2] || "REJECT"}
   ];
-  config.rules = [...TAILSCALE_RULES, ...LOCAL_RULES, ...AI_RULES, ...PUSH_RULES, ...ONEDRIVE_RULES, ...APPLE_DIRECT_RULES, ...MICROSOFT_DIRECT_RULES, ...UPDATE_DIRECT_RULES, ...MY_CUSTOM_RULES, ...BASE_RULES];
+  config.rules = [...TAILSCALE_RULES, ...LOCAL_RULES, ...proxyServerRules, ...AI_RULES, ...PUSH_RULES, ...ONEDRIVE_RULES, ...APPLE_DIRECT_RULES, ...MICROSOFT_DIRECT_RULES, ...UPDATE_DIRECT_RULES, ...MY_CUSTOM_RULES, ...BASE_RULES];
   if (config.tun) config.tun = Object.assign({},config.tun,TUN_TAILSCALE_SETTINGS);
   return config;
 }

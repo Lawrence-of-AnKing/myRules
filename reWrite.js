@@ -768,6 +768,7 @@ const DNS_SETTINGS = {
     "*.msftncsi.com",
     "msftconnecttest.com",
     "msftncsi.com",
+    "connectivity-check.ubuntu.com",
     "*.stun.*.*",
     "*.stun.*.*.*",
     "time.*.com",

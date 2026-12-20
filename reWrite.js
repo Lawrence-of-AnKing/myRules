@@ -11,7 +11,8 @@
 //    ChatGPT/Gemini/谷歌固定/社区（X 与常用论坛）默认仍是新加坡固定出口，可选“🚀 手动切换”并跟随它，不平铺机场节点，不挂自动组。
 //    DeepSeek 仍用原来的香港 IEPL 候选。重命名后旧组的本机选择不会迁移，请核对一次。
 // 5. “☁️ 云盘服务”仍是PikPak/CloudDrive，不是OneDrive；115保留直连。
-// 6. “🛰️ Tailnet”：安卓选tailnet；装有官方Tailscale的电脑选DIRECT，各端选一次即可。
+// 6. Tailnet：已移除旧 Mihomo 的 type: tailscale 节点与“🛰️ Tailnet”分组；
+//    安卓 FlClash 0.9.6+ 用「工具 → Tailscale」原生自动路由（优先于订阅规则），装官方 Tailscale 的电脑/路由器直接走 DIRECT。
 // 7. 已移除 AI 专用入口（原 127.0.0.1:17907 / 17904）：AI 域名改由规则分流
 //    （🔒 Claude、🔒 ChatGPT、🇭🇰 香港规则等），客户端不设代理即由 TUN 或上级路由接管。
 //    17901/17902 的 WorkBuddy 槽位保留；17903 为英国出口，17904-17906 为优选日本 IEPL 出口。
@@ -21,7 +22,6 @@
 // 本脚本不是系统级断路保护：FlClash构建失败或退出后的防直连，仍须由独立防火墙/路由器保证。
 
 // 一、Tailscale和内网。Tailnet必须先于一般private规则。
-const TS_PROXY_NAME = "tailnet";
 // 前置与最终出口均显式固定；不按地区排序或测速自动换节点。
 const IPROYAL_FRONT_NODE = "新加坡-SG-1-流量倍率:1.0";
 const IPROYAL_PROXY_NAME = "Webshare 新加坡固定";
@@ -31,8 +31,6 @@ const GEMINI_GROUP = "♊ Gemini";
 const GOOGLE_SG_GROUP = "🇸🇬 谷歌固定";
 const X_GROUP = "💬 社区";
 const US_FIXED_NODE = "美国-US-2-流量倍率:1.0";
-const TS_AUTH_KEY = ""; // 不在同步脚本里放密钥。
-// 新设备：日志级别info → 对tailnet点测速 → 日志搜索To start → 打开授权链接批准。
 const TAILSCALE_RULES = [
   "PROCESS-NAME,tailscaled.exe,DIRECT",
   "PROCESS-NAME,tailscale.exe,DIRECT",
@@ -40,11 +38,12 @@ const TAILSCALE_RULES = [
   "PROCESS-NAME,io.tailscale.ipn.macsys.network-extension,DIRECT",
   "PROCESS-NAME,io.tailscale.ipn.macos.network-extension,DIRECT",
   "PROCESS-NAME,tailscaled,DIRECT",
+  "PROCESS-NAME,tailscale,DIRECT",
   "DOMAIN-SUFFIX,tailscale.com,DIRECT",
   "DOMAIN-SUFFIX,tailscale.io,DIRECT",
-  "DOMAIN-SUFFIX,ts.net,🛰️ Tailnet",
-  "IP-CIDR,100.64.0.0/10,🛰️ Tailnet,no-resolve",
-  "IP-CIDR6,fd7a:115c:a1e0::/48,🛰️ Tailnet,no-resolve"
+  "DOMAIN-SUFFIX,ts.net,DIRECT",
+  "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
+  "IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve"
 ];
 const LOCAL_RULES = [
   "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
@@ -973,7 +972,7 @@ function main(config) {
   config.dns["nameserver-policy"]["+.ts.net"] = ["100.100.100.100"];
   config.sniffer = clone(SNIFFER_SETTINGS);
 
-  const sourceProxies = (config.proxies || []).filter(p => p && p.name && p.name !== TS_PROXY_NAME && p.name !== IPROYAL_PROXY_NAME && p.name !== "IPRoyal 新加坡固定");
+  const sourceProxies = (config.proxies || []).filter(p => p && p.name && p.name !== "tailnet" && p.name !== IPROYAL_PROXY_NAME && p.name !== "IPRoyal 新加坡固定");
   const nodes = sourceProxies.filter(p => !["direct","reject","reject-drop","compatible"].includes(String(p.type || "").toLowerCase()))
     .filter(p => !/剩余|到期|有效期|官网|重置|套餐|流量[:：]|-V6-/i.test(p.name));
   const names = unique(nodes.map(p => p.name));
@@ -1125,13 +1124,10 @@ function main(config) {
     selected("☁️ 云盘服务",["DIRECT","♻️ 自动选择","🚀 手动切换","🌐 默认代理",...manualOrdered]),
     // FCM 默认跟随固定新加坡出口，移除 DIRECT 防止已缓存选择的客户端继续从大陆直连 Google。
     selected("📢 谷歌FCM",[GOOGLE_SG_GROUP,"REJECT","🚀 手动切换"]),
-    selected("🛰️ Tailnet",[TS_PROXY_NAME,"DIRECT"]),
     selected("🪙 交易所",exchange)
   ];
   config["proxy-groups"] = groups;
-  const ts = {name:TS_PROXY_NAME, type:"tailscale", udp:true};
-  if (TS_AUTH_KEY) ts["auth-key"] = TS_AUTH_KEY;
-  config.proxies = sourceProxies.concat(iproyal?[iproyal,ts]:[ts]);
+  config.proxies = iproyal ? sourceProxies.concat([iproyal]) : sourceProxies;
   config["rule-providers"] = clone(RULE_PROVIDERS);
 
   // 节点不足时第二端口拒绝连接，不假装两个账号有独立出口。

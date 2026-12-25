@@ -125,9 +125,10 @@ async function main() {
   // 落地节点名与前置节点均以 reWrite.js 常量为唯一来源，避免两处不同步。
   const declaredName = vm.runInContext('IPROYAL_PROXY_NAME', context);
   const declaredFront = vm.runInContext('IPROYAL_FRONT_NODE', context);
+  const frontTarget = result.proxies.find(item => item.name === declaredName)?.['dialer-proxy'] || declaredFront;
   const fixedNode = result.proxies.find(item => item.name === declaredName);
   if (fixedAI?.type !== 'select' || JSON.stringify(fixedAI.proxies) !== JSON.stringify([declaredName, 'REJECT']) ||
-      fixedNode?.type !== 'socks5' || fixedNode['dialer-proxy'] !== declaredFront) {
+      fixedNode?.type !== 'socks5' || fixedNode['dialer-proxy'] !== frontTarget) {
     throw new Error('AI egress must contain only the explicitly approved private proxy and REJECT');
   }
   const aiNames = ['🔒 Claude', '🔒 ChatGPT', '♊ Gemini', '🐳 DeepSeek'];

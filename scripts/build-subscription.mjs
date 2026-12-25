@@ -8,6 +8,7 @@ import YAML from 'yaml';
 const hash = data => createHash('sha256').update(data).digest('hex');
 const root = process.cwd();
 const output = process.env.BUILD_DIR || path.join(root, '.build');
+const outputName = process.env.OUTPUT_NAME || 'config.yaml';
 const maximum = 8 * 1024 * 1024;
 const SUB_UA = 'FlClash/0.8.98';
 
@@ -165,7 +166,7 @@ async function main() {
   result.profile = { ...result.profile, 'store-selected': true };
   await fs.mkdir(output, { recursive: true, mode: 0o700 });
   const content = YAML.stringify(result, { lineWidth: 0 });
-  await fs.writeFile(path.join(output, 'config.yaml'), content, { mode: 0o600 });
+  await fs.writeFile(path.join(output, outputName), content, { mode: 0o600 });
   const metadata = {
     schemaVersion: 1,
     sourceCommit: process.env.GITHUB_SHA || null,

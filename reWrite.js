@@ -23,7 +23,7 @@
 
 // 一、Tailscale和内网。Tailnet必须先于一般private规则。
 // 前置与最终出口均显式固定；不按地区排序或测速自动换节点。
-const IPROYAL_FRONT_NODE = "新加坡-SG-1-流量倍率:1.0";
+const IPROYAL_FRONT_NODE = "🇸🇬 新加坡S02 | IEPL | x2";
 const IPROYAL_PROXY_NAME = "Webshare 新加坡固定";
 const AI_FIXED_GROUP = "🔒 Claude";
 const CHATGPT_GROUP = "🔒 ChatGPT";
@@ -1026,12 +1026,12 @@ function main(config) {
   }
 
   // 按 24h 实测稳定性排序各地区候选，并隔离 AI 固定前置（SG-1）与劣质节点（HK-1/2、TW-1/2、OS-3）。
-  const us = rankByOrder(fixedCandidates(names, US_PATTERN), [/美国-US-2/i, /美国-US-1/i, /美国-US-3/i]);
-  const sg = rankByOrder(ieplFirst(fixedCandidates(names, SG_PATTERN)), [/新加坡-SG-2/i, /新加坡-SG-1/i]);
+  const us = rankByOrder(fixedCandidates(names, US_PATTERN), [/🇺🇲 美国S01 \| IEPL/i, /🇺🇲 美国S02 \| IEPL/i, /美国-US-2/i, /美国-US-1/i, /美国-US-3/i]);
+  const sg = rankByOrder(ieplFirst(fixedCandidates(names, SG_PATTERN).filter(n => n !== IPROYAL_FRONT_NODE)), [/新加坡-SG-2/i, /新加坡-SG-1/i]);
   const uk = ieplFirst(fixedCandidates(names, UK_PATTERN));
   const jp = rankByOrder(
     ieplFirst(fixedCandidates(names, JP_PATTERN)).filter(n => !POOR_NODE_PATTERN.test(n)),
-    [/日本-TY-5-HY2/i, /日本-TY-4-HY2/i, /日本-TY-2/i, /日本-OS-2/i, /日本-TY-3/i, /日本-OS-1/i]
+    [/🇯🇵 日本S10 \| IEPL/i, /🇯🇵 日本S09 \| IEPL/i, /🇯🇵 日本S08 \| IEPL/i, /🇯🇵 日本S07 \| IEPL/i, /日本-TY-5-HY2/i, /日本-TY-4-HY2/i, /日本-TY-2/i, /日本-OS-2/i, /日本-TY-3/i, /日本-OS-1/i]
   );
   const hkRaw = ieplFirst(fixedCandidates(names, HK_PATTERN));
   // 一枝红梅香港直连丢包严重，原香港组（GitHub/E-Hentai/Cline）优先由 SG-2 与优选日本/美西承接，香港节点垫底。
@@ -1051,7 +1051,7 @@ function main(config) {
   // 交易所（Bybit/OKX）：24h 实测澳大利亚 AU-2（99.76%/晚高峰 100%）优先，德国 DE-3 备选；剔除劣质台湾节点。
   const exchange = rankByOrder(
     fixedCandidates(names, EXCHANGE_REGION_PATTERN).filter(n => !POOR_NODE_PATTERN.test(n)),
-    [/澳大利亚-AU-2/i, /澳大利亚-AU-1/i, /德国-DE-3/i, /德国-DE-2/i, /澳大利亚-AU-3/i]
+    [/🇦🇺 澳大利亚S01/i, /🇩🇪 德国S01/i, /🇹🇷 土耳其S01/i, /澳大利亚-AU-2/i, /澳大利亚-AU-1/i, /德国-DE-3/i, /德国-DE-2/i, /澳大利亚-AU-3/i]
   );
   const downloads = names.filter(name => /下载/.test(name) || rateOf(name) <= 0.1)
     .filter(name => !/免费|免費|到期|剩余|有效期|官网|流量[:：]/.test(name));
@@ -1071,7 +1071,7 @@ function main(config) {
     .sort((a,b) => effectiveRate(a) - effectiveRate(b));
   const normalFallback = rankByOrder(
     downloadPool.filter(name => effectiveRate(name) === 1),
-    [/新加坡-SG-2/i, /美国-US-2/i, /日本-TY-2/i]
+    [/🇸🇬 新加坡S02 \| IEPL/i, /🇺🇲 美国S01 \| IEPL/i, /🇯🇵 日本S10 \| IEPL/i, /新加坡-SG-2/i, /美国-US-2/i, /日本-TY-2/i]
   );
 
   const downloadOrderedNodes = unique([
@@ -1095,7 +1095,7 @@ function main(config) {
     effectiveRate(name) <= 1.2
   );
   const manualOrdered = rankByOrder(names, [
-    /新加坡-SG-2/i, /美国-US-2/i, /日本-TY-5-HY2/i, /荷兰-NL-4/i, /新加坡-SG-1/i, /美国-US-1/i, /日本-TY-4-HY2/i
+    /🇸🇬 新加坡S02 \| IEPL/i, /🇺🇲 美国S01 \| IEPL/i, /🇯🇵 日本S10 \| IEPL/i, /🇯🇵 日本S09 \| IEPL/i, /🇦🇺 澳大利亚S01/i, /新加坡-SG-2/i, /美国-US-2/i, /日本-TY-5-HY2/i, /荷兰-NL-4/i, /新加坡-SG-1/i, /美国-US-1/i, /日本-TY-4-HY2/i
   ]);
 
   // 保留常用的两套控制：个人网站跟手动切换，其他流量由默认代理决定。

@@ -9,6 +9,7 @@ const hash = data => createHash('sha256').update(data).digest('hex');
 const root = process.cwd();
 const output = process.env.BUILD_DIR || path.join(root, '.build');
 const outputName = process.env.OUTPUT_NAME || 'config.yaml';
+const metaName = process.env.META_NAME || 'version.json';
 const maximum = 8 * 1024 * 1024;
 const SUB_UA = 'FlClash/0.8.98';
 
@@ -122,13 +123,12 @@ async function main() {
     }
   }
   const fixedAI = result['proxy-groups'].find(item => item.name === '🔒 Claude');
-  // 落地节点名与前置节点均以 reWrite.js 常量为唯一来源，避免两处不同步。
+  // 落地节点名与允许的前置节点白名单均以 reWrite.js 常量为唯一来源，避免两处不同步。
   const declaredName = vm.runInContext('IPROYAL_PROXY_NAME', context);
-  const declaredFront = vm.runInContext('IPROYAL_FRONT_NODE', context);
-  const frontTarget = result.proxies.find(item => item.name === declaredName)?.['dialer-proxy'] || declaredFront;
+  const allowedFronts = vm.runInContext('ALLOWED_FRONT_NODES', context);
   const fixedNode = result.proxies.find(item => item.name === declaredName);
   if (fixedAI?.type !== 'select' || JSON.stringify(fixedAI.proxies) !== JSON.stringify([declaredName, 'REJECT']) ||
-      fixedNode?.type !== 'socks5' || fixedNode['dialer-proxy'] !== frontTarget) {
+      fixedNode?.type !== 'socks5' || !Array.isArray(allowedFronts) || !allowedFronts.includes(fixedNode['dialer-proxy'])) {
     throw new Error('AI egress must contain only the explicitly approved private proxy and REJECT');
   }
   const aiNames = ['🔒 Claude', '🔒 ChatGPT', '♊ Gemini', '🐳 DeepSeek'];
@@ -177,12 +177,35 @@ async function main() {
     encryption: 'age-X25519',
     counts: { proxies: result.proxies.length, groups: result['proxy-groups'].length, rules: result.rules.length }
   };
-  await fs.writeFile(path.join(output, 'version.json'), JSON.stringify(metadata, null, 2) + '\n');
-  console.log(JSON.stringify({ status: 'generated', counts: metadata.counts, sourceSha256: metadata.sourceSha256 }));
+  await fs.writeFile(path.join(output, metaName), JSON.stringify(metadata, null, 2) + '\n');
+  console.log(JSON.stringify({ status: 'generated', output: outputName, counts: metadata.counts, sourceSha256: metadata.sourceSha256 }));
 }
+
+const SAFE_ERROR_PREFIXES = [
+  'Subscription download failed:',
+  'Subscription exceeds size limit',
+  'Upstream must be a complete',
+  'Override did not return',
+  'Missing or duplicate',
+  'A proxy group references',
+  'A routing rule references',
+  'Sensitive groups must default',
+  'AI egress must contain',
+  'AI groups must remain',
+  'ChatGPT, Gemini, Google',
+  'A chained proxy references',
+  'Listener references',
+  'A sub-rule references',
+  'Fixed IPRoyal front node is missing',
+  'Invalid private IPRoyal proxy configuration',
+  'Private IPRoyal proxy secret',
+  'A valid HTTPS subscription secret'
+];
 
 main().catch(error => {
   // Do not dump response bodies, parsed configs or network errors containing the secret URL.
-  console.error('BUILD_ERR:', error.message);
+  const msg = typeof error?.message === 'string' ? error.message : '';
+  const safe = SAFE_ERROR_PREFIXES.some(prefix => msg.startsWith(prefix));
+  console.error(safe ? msg : 'Subscription generation failed; previous published config is unchanged.');
   process.exitCode = 1;
 });

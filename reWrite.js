@@ -23,8 +23,10 @@
 
 // 一、Tailscale和内网。Tailnet必须先于一般private规则。
 // 前置与最终出口均显式固定；不按地区排序或测速自动换节点。
-const IPROYAL_FRONT_NODE = "🇸🇬 新加坡S02 | IEPL | x2";
 const HX_FRONT_NODE = "新加坡-SG-1-流量倍率:1.0";
+const IKUUU_FRONT_NODE = "🇭🇰 香港S10 | IEPL";
+const IPROYAL_FRONT_NODE = HX_FRONT_NODE;
+const ALLOWED_FRONT_NODES = [HX_FRONT_NODE, IKUUU_FRONT_NODE];
 const IPROYAL_PROXY_NAME = "Webshare 新加坡固定";
 const AI_FIXED_GROUP = "🔒 Claude";
 const CHATGPT_GROUP = "🔒 ChatGPT";
@@ -1012,10 +1014,12 @@ function main(config) {
       ];
     }
   }
+  const activeFrontNode = names.includes(HX_FRONT_NODE)
+    ? HX_FRONT_NODE
+    : (names.includes(IKUUU_FRONT_NODE) ? IKUUU_FRONT_NODE : null);
   let iproyal = null;
   if (supplied) {
-    const frontNode = names.includes(IPROYAL_FRONT_NODE) ? IPROYAL_FRONT_NODE : HX_FRONT_NODE;
-    if (!names.includes(frontNode)) throw new Error("Fixed IPRoyal front node is missing");
+    if (!activeFrontNode) throw new Error("Fixed IPRoyal front node is missing");
     if (typeof supplied.server !== "string" || !supplied.server ||
         !Number.isInteger(supplied.port) || supplied.port < 1 || supplied.port > 65535 ||
         typeof supplied.username !== "string" || !supplied.username ||
@@ -1024,46 +1028,51 @@ function main(config) {
     }
     iproyal = {name:IPROYAL_PROXY_NAME, type:"socks5", server:supplied.server,
       port:supplied.port, username:supplied.username, password:supplied.password,
-      udp:false, "dialer-proxy":frontNode};
+      udp:false, "dialer-proxy":activeFrontNode};
   }
 
-  // 按 24h 实测稳定性排序各地区候选，并隔离 AI 固定前置（SG-1）与劣质节点（HK-1/2、TW-1/2、OS-3）。
-  const us = rankByOrder(fixedCandidates(names, US_PATTERN), [/🇺🇲 美国S01 \| IEPL/i, /🇺🇲 美国S02 \| IEPL/i, /美国-US-2/i, /美国-US-1/i, /美国-US-3/i]);
-  const sg = rankByOrder(ieplFirst(fixedCandidates(names, SG_PATTERN).filter(n => n !== IPROYAL_FRONT_NODE)), [/新加坡-SG-2/i, /新加坡-SG-1/i]);
-  const uk = ieplFirst(fixedCandidates(names, UK_PATTERN));
+  // 按实测稳定性排序各地区候选，并隔离当前活跃的 AI 固定前置（一枝红杏 SG-1 / iKuuu 香港S10）与劣质节点（HK-1/2、TW-1/2、OS-3）。
+  const isFront = (n) => activeFrontNode !== null && n === activeFrontNode;
+  const us = rankByOrder(fixedCandidates(names, US_PATTERN).filter(n => !isFront(n)), [/🇺🇲 美国S01 \| IEPL/i, /🇺🇲 美国S02 \| IEPL/i, /美国-US-2/i, /美国-US-1/i, /美国-US-3/i]);
+  const sg = rankByOrder(ieplFirst(fixedCandidates(names, SG_PATTERN).filter(n => !isFront(n))), [/🇸🇬 新加坡S01 \| IEPL/i, /🇸🇬 新加坡S03 \| IEPL/i, /新加坡-SG-2/i, /新加坡-SG-1/i]);
+  const uk = ieplFirst(fixedCandidates(names, UK_PATTERN).filter(n => !isFront(n)));
   const jp = rankByOrder(
-    ieplFirst(fixedCandidates(names, JP_PATTERN)).filter(n => !POOR_NODE_PATTERN.test(n)),
+    ieplFirst(fixedCandidates(names, JP_PATTERN)).filter(n => !isFront(n) && !POOR_NODE_PATTERN.test(n)),
     [/🇯🇵 日本S10 \| IEPL/i, /🇯🇵 日本S09 \| IEPL/i, /🇯🇵 日本S08 \| IEPL/i, /🇯🇵 日本S07 \| IEPL/i, /日本-TY-5-HY2/i, /日本-TY-4-HY2/i, /日本-TY-2/i, /日本-OS-2/i, /日本-TY-3/i, /日本-OS-1/i]
   );
-  const hkRaw = ieplFirst(fixedCandidates(names, HK_PATTERN));
-  // 一枝红梅香港直连丢包严重，原香港组（GitHub/E-Hentai/Cline）优先由 SG-2 与优选日本/美西承接，香港节点垫底。
+  const hkRaw = rankByOrder(
+    ieplFirst(fixedCandidates(names, HK_PATTERN).filter(n => !isFront(n))),
+    [/🇭🇰 香港S09 \| IEPL/i, /🇭🇰 香港S11 \| IEPL/i, /🇭🇰 香港S03 \| IEPL/i, /🇭🇰 香港S04 \| IEPL/i]
+  );
+  // 一枝红杏香港直连丢包严重，原香港组（GitHub/E-Hentai/Cline）优先由优选新加坡/日本/香港 IEPL 承接，且排除 AI 固定前置。
   const asiaPreferred = unique([
-    ...sg.filter(n => n !== IPROYAL_FRONT_NODE),
+    ...(activeFrontNode === IKUUU_FRONT_NODE ? hkRaw : []),
+    ...sg,
     ...jp,
     ...us.slice(0, 1),
     ...hkRaw
-  ]);
+  ]).filter(n => !isFront(n));
   const hkFixed = asiaPreferred;
   const hkCline = asiaPreferred;
-  // DeepSeek 使用新加坡/日本优选节点（实测 SG-2 99.76% 且抓取正常），排除 Webshare 前置 SG-1。
+  // DeepSeek 使用新加坡/日本优选节点，排除当前 AI 固定前置。
   const hkDeepSeek = unique([
-    ...sg.filter(n => n !== IPROYAL_FRONT_NODE),
+    ...sg,
     ...jp
-  ]);
+  ]).filter(n => !isFront(n));
   // 交易所（Bybit/OKX）：24h 实测澳大利亚 AU-2（99.76%/晚高峰 100%）优先，德国 DE-3 备选；剔除劣质台湾节点。
   const exchange = rankByOrder(
-    fixedCandidates(names, EXCHANGE_REGION_PATTERN).filter(n => !POOR_NODE_PATTERN.test(n)),
+    fixedCandidates(names, EXCHANGE_REGION_PATTERN).filter(n => !isFront(n) && !POOR_NODE_PATTERN.test(n)),
     [/🇦🇺 澳大利亚S01/i, /🇩🇪 德国S01/i, /🇹🇷 土耳其S01/i, /澳大利亚-AU-2/i, /澳大利亚-AU-1/i, /德国-DE-3/i, /德国-DE-2/i, /澳大利亚-AU-3/i]
   );
-  const downloads = names.filter(name => /下载/.test(name) || rateOf(name) <= 0.1)
+  const downloads = names.filter(name => !isFront(name) && (/下载/.test(name) || rateOf(name) <= 0.1))
     .filter(name => !/免费|免費|到期|剩余|有效期|官网|流量[:：]/.test(name));
   downloads.sort((a,b) => (isNaN(rateOf(a))?1:rateOf(a)) - (isNaN(rateOf(b))?1:rateOf(b)));
 
-  // 下载分流（方案A：仅2组）：按倍率升序扁平放入 fallback（0.1x 荷兰 -> 0.2x -> 0.5x/0.6x -> 0.9x/1x 兜底），
-  // 排除 >1x 高倍率、劣质节点及 Webshare 前置 SG-1。
+  // 下载分流（方案A：仅2组）：按倍率升序扁平放入 fallback（0.01x/0.1x -> 0.5x~0.8x -> 1x 兜底），
+  // 排除 >1x 高倍率、劣质节点及当前 Webshare 前置。
   const effectiveRate = (name) => { const r = rateOf(name); return isNaN(r) ? 1 : r; };
   const downloadPool = names.filter(name =>
-    name !== IPROYAL_FRONT_NODE &&
+    !isFront(name) &&
     !POOR_NODE_PATTERN.test(name) &&
     !/免费|免費|到期|剩余|有效期|官网|重置|套餐|流量[:：]/.test(name)
   );
@@ -1073,7 +1082,7 @@ function main(config) {
     .sort((a,b) => effectiveRate(a) - effectiveRate(b));
   const normalFallback = rankByOrder(
     downloadPool.filter(name => effectiveRate(name) === 1),
-    [/🇸🇬 新加坡S02 \| IEPL/i, /🇺🇲 美国S01 \| IEPL/i, /🇯🇵 日本S10 \| IEPL/i, /新加坡-SG-2/i, /美国-US-2/i, /日本-TY-2/i]
+    [/🇭🇰 香港S09 \| IEPL/i, /🇯🇵 日本S10 \| IEPL/i, /🇭🇰 香港S03 \| IEPL/i, /新加坡-SG-2/i, /美国-US-2/i, /日本-TY-2/i]
   );
 
   const downloadOrderedNodes = unique([
@@ -1090,14 +1099,14 @@ function main(config) {
     proxies: nonempty(downloadOrderedNodes)
   };
 
-  // 自动选择池：排除 Webshare 前置 SG-1、劣质节点与高倍率（>1.2x）节点。
+  // 自动选择池：排除当前 Webshare 前置、劣质节点与高倍率（>1.2x）节点。
   const autoPool = names.filter(name =>
-    name !== IPROYAL_FRONT_NODE &&
+    !isFront(name) &&
     !POOR_NODE_PATTERN.test(name) &&
     effectiveRate(name) <= 1.2
   );
   const manualOrdered = rankByOrder(names, [
-    /🇸🇬 新加坡S02 \| IEPL/i, /🇺🇲 美国S01 \| IEPL/i, /🇯🇵 日本S10 \| IEPL/i, /🇯🇵 日本S09 \| IEPL/i, /🇦🇺 澳大利亚S01/i, /新加坡-SG-2/i, /美国-US-2/i, /日本-TY-5-HY2/i, /荷兰-NL-4/i, /新加坡-SG-1/i, /美国-US-1/i, /日本-TY-4-HY2/i
+    /🇭🇰 香港S09 \| IEPL/i, /🇯🇵 日本S10 \| IEPL/i, /🇯🇵 日本S09 \| IEPL/i, /🇸🇬 新加坡S01 \| IEPL/i, /🇺🇲 美国S01 \| IEPL/i, /🇦🇺 澳大利亚S01/i, /新加坡-SG-2/i, /美国-US-2/i, /日本-TY-5-HY2/i, /荷兰-NL-4/i, /美国-US-1/i, /日本-TY-4-HY2/i
   ]);
 
   // 保留常用的两套控制：个人网站跟手动切换，其他流量由默认代理决定。

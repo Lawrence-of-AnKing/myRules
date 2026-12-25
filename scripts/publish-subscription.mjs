@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -28,6 +29,7 @@ async function api(route, method = 'GET', body, optional = false) {
 
 async function main() {
   const metadata = JSON.parse(await fs.readFile(path.join(directory, 'version.json'), 'utf8'));
+  if (ikuuuCiphertext) metadata.ikuuuConfigSha256 = createHash('sha256').update(ikuuuCiphertext).digest('hex');
   const ciphertext = await fs.readFile(path.join(directory, 'config.yaml.age'));
   const ikuuuCiphertext = await fs.readFile(path.join(directory, 'ikuuu.yaml.age')).catch(() => null);
   if (!ciphertext.subarray(0, 35).toString().startsWith('-----BEGIN AGE ENCRYPTED FILE-----')) {

@@ -40,10 +40,16 @@ jobs:
           cache: npm
       - name: 安装锁定依赖
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: 生成完整配置
+      - name: 生成完整配置（红梅主用）
         env:
           AIRPORT_SUBSCRIPTION_URL: ${{ secrets.AIRPORT_SUBSCRIPTION_URL }}
           IPROYAL_PROXY_JSON: ${{ secrets.IPROYAL_PROXY_JSON }}
+        run: npm run build:subscription
+      - name: 生成备用配置（iKuuu 前置）
+        env:
+          AIRPORT_SUBSCRIPTION_URL: ${{ secrets.AIRPORT_SUBSCRIPTION_URL_IKUUU }}
+          IPROYAL_PROXY_JSON: ${{ secrets.IPROYAL_PROXY_JSON }}
+          OUTPUT_NAME: ikuuu.yaml
         run: npm run build:subscription
       - name: 准备并验证 Mihomo
         shell: bash
@@ -56,15 +62,18 @@ jobs:
           gzip -dc "$RUNNER_TEMP/mihomo.gz" > "$RUNNER_TEMP/mihomo"
           chmod 755 "$RUNNER_TEMP/mihomo"
           "$RUNNER_TEMP/mihomo" -t -d "$BUILD_DIR" -f "$BUILD_DIR/config.yaml"
+          "$RUNNER_TEMP/mihomo" -t -d "$BUILD_DIR" -f "$BUILD_DIR/ikuuu.yaml"
       - name: 加密并验证格式
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install --yes --no-install-recommends age
-          age --armor --recipients-file distribution/recipient.txt \
-            --output "$BUILD_DIR/config.yaml.age" "$BUILD_DIR/config.yaml"
-          test "$(head -n 1 "$BUILD_DIR/config.yaml.age")" = '-----BEGIN AGE ENCRYPTED FILE-----'
+          for name in config ikuuu; do
+            age --armor --recipients-file distribution/recipient.txt \
+              --output "$BUILD_DIR/$name.yaml.age" "$BUILD_DIR/$name.yaml"
+            test "$(head -n 1 "$BUILD_DIR/$name.yaml.age")" = '-----BEGIN AGE ENCRYPTED FILE-----'
+          done
       - name: 发布到固定分支
         env:
           GITHUB_TOKEN: ${{ github.token }}

@@ -131,13 +131,13 @@ async function main() {
       fixedNode?.type !== 'socks5' || !Array.isArray(allowedFronts) || !allowedFronts.includes(fixedNode['dialer-proxy'])) {
     throw new Error('AI egress must contain only the explicitly approved private proxy and REJECT');
   }
-  const aiNames = ['🔒 Claude', '🔒 ChatGPT', '♊ Gemini', '🐳 DeepSeek'];
+  const aiNames = ['🔒 Claude', '🔒 ChatGPT', '♊ Gemini', '🤖 AI 固定', '🐳 DeepSeek'];
   const displayed = result['proxy-groups'].map(group => group.name);
   const firstAI = displayed.indexOf(aiNames[0]);
-  if (JSON.stringify(displayed.slice(firstAI, firstAI + 4)) !== JSON.stringify(aiNames)) {
+  if (JSON.stringify(displayed.slice(firstAI, firstAI + aiNames.length)) !== JSON.stringify(aiNames)) {
     throw new Error('AI groups must remain adjacent in the approved display order');
   }
-  for (const name of [...aiNames.slice(1, 3), '🇸🇬 谷歌固定', '💬 社区']) {
+  for (const name of [...aiNames.slice(1, 4), '🇸🇬 谷歌固定', '💬 社区']) {
     const group = result['proxy-groups'].find(item => item.name === name);
     if (group?.type !== 'select' || JSON.stringify(group.proxies) !== JSON.stringify([declaredName, 'REJECT', '🚀 手动切换'])) {
       throw new Error('ChatGPT, Gemini, Google and community must default to fixed Singapore and offer the shared manual selector');

@@ -6,9 +6,9 @@
 // 1. “🌎 个人规则”管理自己收录的网站；默认跟随“🚀 手动切换”，限流时在后者换节点。
 // 2. “🌐 默认代理”管理其余海外流量和国际版OneDrive/SharePoint；不提供DIRECT兜底。
 // 3. 不再生成美国/香港/日本等地区节点组；国家只用于后台筛选固定用途的候选节点。
-// 4. AI 分组连续排列：🔒 Claude → 🔒 ChatGPT → ♊ Gemini → 🐳 DeepSeek。
-//    Claude 只允许新加坡固定出口和 REJECT；ChatGPT/Gemini 默认仍是新加坡固定出口，
-//    ChatGPT/Gemini/谷歌固定/社区（X 与常用论坛）默认仍是新加坡固定出口，可选“🚀 手动切换”并跟随它，不平铺机场节点，不挂自动组。
+// 4. AI 分组连续排列：🔒 Claude → 🔒 ChatGPT → ♊ Gemini → 🤖 AI 固定 → 🐳 DeepSeek。
+//    Claude 只允许新加坡固定出口和 REJECT；ChatGPT/Gemini/AI 固定/谷歌固定/社区（X 与常用论坛）
+//    默认仍是新加坡固定出口，可选“🚀 手动切换”并跟随它，不平铺机场节点，不挂自动组。
 //    DeepSeek 仍用原来的香港 IEPL 候选。重命名后旧组的本机选择不会迁移，请核对一次。
 // 5. “☁️ 云盘服务”仍是PikPak/CloudDrive，不是OneDrive；115保留直连。
 // 6. Tailnet：已移除旧 Mihomo 的 type: tailscale 节点与“🛰️ Tailnet”分组；
@@ -31,6 +31,7 @@ const IPROYAL_PROXY_NAME = "Webshare 新加坡固定";
 const AI_FIXED_GROUP = "🔒 Claude";
 const CHATGPT_GROUP = "🔒 ChatGPT";
 const GEMINI_GROUP = "♊ Gemini";
+const AI_OTHER_GROUP = "🤖 AI 固定";
 const GOOGLE_SG_GROUP = "🇸🇬 谷歌固定";
 const X_GROUP = "💬 社区";
 const US_FIXED_NODE = "美国-US-2-流量倍率:1.0";
@@ -176,7 +177,12 @@ const X_RULES = [
   "DOMAIN-SUFFIX,twitterflightschool.com,💬 社区",
   "DOMAIN-SUFFIX,twittercommunity.com,💬 社区"
 ];
-const AI_RULES = [...DEEPSEEK_RULES, ...ANTHROPIC_RULES, ...OPENAI_RULES, ...US_RULES, ...X_RULES];
+// 其他需固定新加坡落地的海外 AI 平台（主站与 API 统一收口同出口；禁 UDP 防 QUIC 漏第一跳香港）。
+const AI_OTHER_RULES = [
+  "AND,((NETWORK,UDP),(DOMAIN-SUFFIX,fireworks.ai)),REJECT",
+  "DOMAIN-SUFFIX,fireworks.ai,🤖 AI 固定"
+];
+const AI_RULES = [...DEEPSEEK_RULES, ...ANTHROPIC_RULES, ...OPENAI_RULES, ...AI_OTHER_RULES, ...US_RULES, ...X_RULES];
 
 // 三、系统服务与OneDrive。用途例外先于宽泛的微软/Apple/CDN规则。
 const APPLE_DIRECT_RULES = [
@@ -1120,6 +1126,8 @@ function main(config) {
     selected(AI_FIXED_GROUP,iproyal?[IPROYAL_PROXY_NAME,"REJECT"]:["REJECT"]),
     selected(CHATGPT_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
     selected(GEMINI_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
+    // 其他海外 AI（Fireworks 等）默认固定新加坡落地，也可手动选“🚀 手动切换”联动。
+    selected(AI_OTHER_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
     // 首项即默认出口，优先 SG-2 其次优选日本，不抢 Webshare 前置。
     selected(DEEPSEEK_GROUP,hkDeepSeek),
     // 搜索、YouTube 默认固定出口，也可手动选“🚀 手动切换”联动。

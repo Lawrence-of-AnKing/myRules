@@ -29,9 +29,9 @@ async function api(route, method = 'GET', body, optional = false) {
 
 async function main() {
   const metadata = JSON.parse(await fs.readFile(path.join(directory, 'version.json'), 'utf8'));
-  if (ikuuuCiphertext) metadata.ikuuuConfigSha256 = createHash('sha256').update(ikuuuCiphertext).digest('hex');
   const ciphertext = await fs.readFile(path.join(directory, 'config.yaml.age'));
   const ikuuuCiphertext = await fs.readFile(path.join(directory, 'ikuuu.yaml.age')).catch(() => null);
+  if (ikuuuCiphertext) metadata.ikuuuConfigSha256 = createHash('sha256').update(ikuuuCiphertext).digest('hex');
   if (!ciphertext.subarray(0, 35).toString().startsWith('-----BEGIN AGE ENCRYPTED FILE-----')) {
     throw new Error('Refusing to publish a non-age file');
   }

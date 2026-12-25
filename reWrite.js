@@ -24,6 +24,7 @@
 // 一、Tailscale和内网。Tailnet必须先于一般private规则。
 // 前置与最终出口均显式固定；不按地区排序或测速自动换节点。
 const IPROYAL_FRONT_NODE = "🇸🇬 新加坡S02 | IEPL | x2";
+const HX_FRONT_NODE = "新加坡-SG-1-流量倍率:1.0";
 const IPROYAL_PROXY_NAME = "Webshare 新加坡固定";
 const AI_FIXED_GROUP = "🔒 Claude";
 const CHATGPT_GROUP = "🔒 ChatGPT";
@@ -1013,7 +1014,8 @@ function main(config) {
   }
   let iproyal = null;
   if (supplied) {
-    if (!names.includes(IPROYAL_FRONT_NODE)) throw new Error("Fixed IPRoyal front node is missing");
+    const frontNode = names.includes(IPROYAL_FRONT_NODE) ? IPROYAL_FRONT_NODE : HX_FRONT_NODE;
+    if (!names.includes(frontNode)) throw new Error("Fixed IPRoyal front node is missing");
     if (typeof supplied.server !== "string" || !supplied.server ||
         !Number.isInteger(supplied.port) || supplied.port < 1 || supplied.port > 65535 ||
         typeof supplied.username !== "string" || !supplied.username ||
@@ -1022,7 +1024,7 @@ function main(config) {
     }
     iproyal = {name:IPROYAL_PROXY_NAME, type:"socks5", server:supplied.server,
       port:supplied.port, username:supplied.username, password:supplied.password,
-      udp:false, "dialer-proxy":IPROYAL_FRONT_NODE};
+      udp:false, "dialer-proxy":frontNode};
   }
 
   // 按 24h 实测稳定性排序各地区候选，并隔离 AI 固定前置（SG-1）与劣质节点（HK-1/2、TW-1/2、OS-3）。

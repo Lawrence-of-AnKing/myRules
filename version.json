@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "sourceCommit": "ee56da8c82162f96076d2644ba0646fb7ac179d5",
   "sourceSha256": "bc02b3ed6f1ad82ce68eb645aa61fbeb5a566b8e81891137cf35e388be2a630b",
-  "configSha256": "7f1808659c4453ae0ca4050aaaf806bc0a49af6e05cdd278f4d03aab84220a82",
-  "generatedAt": "2026-12-25T14:02:13.232Z",
+  "configSha256": "cfb6d57877c1e7aaaa262f83d42850414cc3684377c2bb7128efde6990132a3e",
+  "generatedAt": "2026-12-25T14:02:44.651Z",
   "encryption": "age-X25519",
   "counts": {
     "proxies": 47,
     "groups": 19,
     "rules": 551
   },
-  "ikuuuConfigSha256": "18a93d2750184cb15ce8f75062db1e988149fa4a693c058d69da4360921dabae"
+  "ikuuuConfigSha256": "a656c54e315421becdfaabab540d9f7e7ba28896845ce52f73e453a2f71d281c"
 }

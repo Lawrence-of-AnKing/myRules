@@ -182,6 +182,6 @@ async function main() {
 
 main().catch(error => {
   // Do not dump response bodies, parsed configs or network errors containing the secret URL.
-  console.error(error.message?.startsWith('Subscription download failed:') ? error.message : 'Subscription generation failed; previous published config is unchanged.');
+  console.error('BUILD_ERR:', error.message);
   process.exitCode = 1;
 });

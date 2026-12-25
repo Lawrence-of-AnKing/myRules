@@ -29,6 +29,7 @@ async function api(route, method = 'GET', body, optional = false) {
 async function main() {
   const metadata = JSON.parse(await fs.readFile(path.join(directory, 'version.json'), 'utf8'));
   const ciphertext = await fs.readFile(path.join(directory, 'config.yaml.age'));
+  const ikuuuCiphertext = await fs.readFile(path.join(directory, 'ikuuu.yaml.age')).catch(() => null);
   if (!ciphertext.subarray(0, 35).toString().startsWith('-----BEGIN AGE ENCRYPTED FILE-----')) {
     throw new Error('Refusing to publish a non-age file');
   }
@@ -47,6 +48,7 @@ async function main() {
     ['config.yaml.age', ciphertext],
     ['version.json', Buffer.from(JSON.stringify(metadata, null, 2) + '\n')]
   ];
+  if (ikuuuCiphertext) files.push(['ikuuu.yaml.age', ikuuuCiphertext]);
   const tree = [];
   for (const [name, bytes] of files) {
     const blob = await api('/git/blobs', 'POST', { encoding: 'base64', content: bytes.toString('base64') });

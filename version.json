@@ -1,37 +1,37 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "c977bff2d70bde8b515f6adc679d7efd594c1d3e",
-  "sourceSha256": "1f76be3ee46376d0868d7fc8349036059644e91ea36d98038d48da5d26ec5684",
-  "configSha256": "3eb55b9673a25d21605b00da4eb10a8109abed4c9bb50fe20958c84c383436b8",
-  "ikuuuConfigSha256": "93380c53a32a8fd376cd80ce0575b8a4470c055f23d76e708e1a0b2a8e7e425f",
-  "generatedAt": "2026-12-26T13:26:39.136Z",
+  "sourceCommit": "59adbba9fa399cabb177a14088400874ac9bb029",
+  "sourceSha256": "41bceec05b7122ba4016b827fc3608f98cf336e909af1a9b9a1e24bdbd251aa5",
+  "configSha256": "f4a4e03f34769d253140127c1c08f9f28ab761eaebecf213d9972b9ff39667e7",
+  "ikuuuConfigSha256": "ed69b7fa81216f863640968ae1ae3d39bc28db5194f4aede6368ab3a7076f612",
+  "generatedAt": "2026-12-26T13:51:11.341Z",
   "encryption": "age-X25519",
   "counts": {
     "proxies": 32,
     "groups": 20,
-    "rules": 550
+    "rules": 551
   },
   "channels": {
     "config": {
       "status": "updated",
-      "sourceSha256": "1f76be3ee46376d0868d7fc8349036059644e91ea36d98038d48da5d26ec5684",
-      "configSha256": "3eb55b9673a25d21605b00da4eb10a8109abed4c9bb50fe20958c84c383436b8",
-      "ageSha256": "e1e6ed52a2126e112015e4b4f1a3af8d737dd5a81128f2b16eb7da774b867de2",
+      "sourceSha256": "41bceec05b7122ba4016b827fc3608f98cf336e909af1a9b9a1e24bdbd251aa5",
+      "configSha256": "f4a4e03f34769d253140127c1c08f9f28ab761eaebecf213d9972b9ff39667e7",
+      "ageSha256": "b911db48155d4bc33e657f06ee6a7c0870b44867c1be4ac586faf150d1a3974b",
       "counts": {
         "proxies": 32,
         "groups": 20,
-        "rules": 550
+        "rules": 551
       }
     },
     "ikuuu": {
       "status": "updated",
-      "sourceSha256": "1f76be3ee46376d0868d7fc8349036059644e91ea36d98038d48da5d26ec5684",
-      "configSha256": "93380c53a32a8fd376cd80ce0575b8a4470c055f23d76e708e1a0b2a8e7e425f",
-      "ageSha256": "77a288e0926889c800a5894beea869e75e3af231a01cedfe6430e860ac19e343",
+      "sourceSha256": "41bceec05b7122ba4016b827fc3608f98cf336e909af1a9b9a1e24bdbd251aa5",
+      "configSha256": "ed69b7fa81216f863640968ae1ae3d39bc28db5194f4aede6368ab3a7076f612",
+      "ageSha256": "90497eb9ebdb26adcde1c3048963802bface007fbb8e59b288eea3b39e01a1cc",
       "counts": {
         "proxies": 47,
         "groups": 20,
-        "rules": 569
+        "rules": 570
       }
     }
   }

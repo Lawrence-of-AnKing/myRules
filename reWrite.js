@@ -1,4 +1,4 @@
-// FlClash 共用覆写：按用途选出口；仅过滤番茄指定广告接口；国内/明确例外直连，其余默认代理。
+// FlClash 共用覆写：按用途选出口；不去广告；国内/明确例外直连，其余默认代理。
 // 用法：把本文件内容作为订阅的“脚本覆写”。普通文件不是机场订阅，也不能作为YAML导入。
 // 公开脚本不含节点密码；机场订阅和新加坡固定落地（Webshare）凭据仅在构建时从 GitHub Secrets 注入。
 //
@@ -545,8 +545,6 @@ const MY_CUSTOM_RULES = [
   "DOMAIN-SUFFIX,readnovel.com,DIRECT",
   "DOMAIN-SUFFIX,xs8.cn,DIRECT",
   "DOMAIN-SUFFIX,xxsy.net,DIRECT",
-  // 仅番茄客户端的广告投放域名。须先于 zijieapi.com 直连，保留 HTTPDNS、正文、评论和音频。
-  "AND,((DOMAIN,ad.zijieapi.com),(PROCESS-NAME,com.dragon.read)),REJECT",
   // 番茄听书、字节音频与语音合成直连
   "DOMAIN-SUFFIX,fanqienovel.com,DIRECT",
   "DOMAIN-SUFFIX,fqnovel.com,DIRECT",

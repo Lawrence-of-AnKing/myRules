@@ -178,7 +178,16 @@ const X_RULES = [
   "DOMAIN-SUFFIX,twittercommunity.com,💬 社区"
 ];
 // 其他需固定新加坡落地的海外 AI 平台（主站与 API 统一收口同出口；禁 UDP 防 QUIC 漏第一跳香港）。
+// Muse 登录会跨 Meta 账户中心、Instagram 验证页和静态资源域名。
+const META_DOMAINS = [
+  "muse.ai", "meta.com", "meta.ai", "facebook.com", "facebook.net",
+  "fbcdn.net", "instagram.com", "cdninstagram.com"
+];
 const AI_OTHER_RULES = [
+  ...META_DOMAINS.flatMap(domain => [
+    `AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,${domain})),REJECT`,
+    `AND,((NETWORK,TCP),(DOMAIN-SUFFIX,${domain})),${AI_OTHER_GROUP}`
+  ]),
   "AND,((NETWORK,UDP),(DOMAIN-SUFFIX,fireworks.ai)),REJECT",
   "DOMAIN-SUFFIX,fireworks.ai,🤖 AI 固定"
 ];
@@ -848,6 +857,10 @@ const DNS_SETTINGS = {
     "+.google.cn,+.googleapis.cn,+.gstatic.cn,+.g.cn,+.ggpht.cn,+.doubleclick.cn,+.googleadsserving.cn,+.googlecnapps.cn,+.gstaticcnapps.cn,+.gkecnapps.cn,+.265.com,+.gvt2-cn.com": [
       "https://1.1.1.1/dns-query#🇸🇬 谷歌固定",
       "https://8.8.8.8/dns-query#🇸🇬 谷歌固定"
+    ],
+    [META_DOMAINS.map(domain => "+." + domain).join(",")]: [
+      `https://1.1.1.1/dns-query#${AI_OTHER_GROUP}`,
+      `https://8.8.8.8/dns-query#${AI_OTHER_GROUP}`
     ],
     // 登录与 reCAPTCHA 核心域显式直配固定新加坡纯 IP DoH，确保远程规则集冷启动未就绪时也不回退至通用 fallback。
     "+.recaptcha.net,+.google.com,+.gstatic.com,+.googleapis.com,+.googleusercontent.com": [

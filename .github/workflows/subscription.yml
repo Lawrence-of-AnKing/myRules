@@ -58,16 +58,26 @@ jobs:
           OUTPUT_NAME: ikuuu.yaml
           META_NAME: version.ikuuu.json
         run: npm run build:subscription
+      - name: 生成 CordCloud 配置
+        id: build_cc
+        continue-on-error: true
+        env:
+          AIRPORT_SUBSCRIPTION_URL: ${{ secrets.AIRPORT_SUBSCRIPTION_URL_CC }}
+          IPROYAL_PROXY_JSON: ${{ secrets.IPROYAL_PROXY_JSON }}
+          OUTPUT_NAME: cc.yaml
+          META_NAME: version.cc.json
+        run: npm run build:subscription
       - name: 检查至少一个通道构建成功
         shell: bash
         run: |
           set -euo pipefail
-          if [ ! -f "$BUILD_DIR/config.yaml" ] && [ ! -f "$BUILD_DIR/ikuuu.yaml" ]; then
-            echo "::error::一枝红杏与 iKuuu 两个通道均构建失败，中止发布"
+          if [ ! -f "$BUILD_DIR/config.yaml" ] && [ ! -f "$BUILD_DIR/ikuuu.yaml" ] && [ ! -f "$BUILD_DIR/cc.yaml" ]; then
+            echo "::error::三个通道均构建失败，中止发布"
             exit 1
           fi
           [ -f "$BUILD_DIR/config.yaml" ] || echo "::warning::一枝红杏通道本次构建失败，发布时将保留线上旧版 config.yaml.age"
           [ -f "$BUILD_DIR/ikuuu.yaml" ] || echo "::warning::iKuuu 通道本次构建失败，发布时将保留线上旧版 ikuuu.yaml.age"
+          [ -f "$BUILD_DIR/cc.yaml" ] || echo "::warning::CordCloud 通道本次构建失败，保留上次成功发布的版本"
       - name: 准备并验证 Mihomo
         shell: bash
         run: |
@@ -78,15 +88,15 @@ jobs:
           echo "386508bfb1c72c43b6a0eda73708ecdce82546581b0ebcb16366c53757c622b6  $RUNNER_TEMP/mihomo.gz" | sha256sum --check --status
           gzip -dc "$RUNNER_TEMP/mihomo.gz" > "$RUNNER_TEMP/mihomo"
           chmod 755 "$RUNNER_TEMP/mihomo"
-          for name in config ikuuu; do
+          for name in config ikuuu cc; do
             if [ -f "$BUILD_DIR/$name.yaml" ]; then
-              if ! "$RUNNER_TEMP/mihomo" -t -d "$BUILD_DIR" -f "$BUILD_DIR/$name.yaml"; then
+              if ! "$RUNNER_TEMP/mihomo" -t -d "$BUILD_DIR" -f "$BUILD_DIR/$name.yaml" >/dev/null 2>&1; then
                 echo "::warning::$name.yaml 未通过 mihomo -t，丢弃本次产物以保留线上旧版"
                 rm -f "$BUILD_DIR/$name.yaml" "$BUILD_DIR/version.$name.json"
               fi
             fi
           done
-          if [ ! -f "$BUILD_DIR/config.yaml" ] && [ ! -f "$BUILD_DIR/ikuuu.yaml" ]; then
+          if [ ! -f "$BUILD_DIR/config.yaml" ] && [ ! -f "$BUILD_DIR/ikuuu.yaml" ] && [ ! -f "$BUILD_DIR/cc.yaml" ]; then
             echo "::error::无通过 mihomo -t 的产物，中止发布"
             exit 1
           fi
@@ -96,7 +106,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install --yes --no-install-recommends age
-          for name in config ikuuu; do
+          for name in config ikuuu cc; do
             if [ -f "$BUILD_DIR/$name.yaml" ]; then
               age --armor --recipients-file distribution/recipient.txt \
                 --output "$BUILD_DIR/$name.yaml.age" "$BUILD_DIR/$name.yaml"

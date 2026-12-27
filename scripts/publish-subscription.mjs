@@ -45,7 +45,7 @@ async function readLocalChannel(ageName, metaNames) {
     }
   }
   if (!meta) throw new Error(`Missing metadata for ${ageName}`);
-  return { ciphertext, meta, ageSha256: sha256(ciphertext) };
+  return { ciphertext, meta };
 }
 
 async function readRemoteFile(refSha, fileName) {
@@ -55,120 +55,70 @@ async function readRemoteFile(refSha, fileName) {
 }
 
 async function main() {
-  const localConfig = await readLocalChannel('config.yaml.age', ['version.config.json', 'version.json']);
-  const localIkuuu = await readLocalChannel('ikuuu.yaml.age', ['version.ikuuu.json']);
-  if (!localConfig && !localIkuuu) {
-    throw new Error('No encrypted subscription artifacts were generated');
+  const names = ['config', 'ikuuu', 'cc'];
+  const local = {};
+  for (const name of names) {
+    const metadataFiles = [`version.${name}.json`];
+    if (name === 'config') metadataFiles.push('version.json');
+    local[name] = await readLocalChannel(`${name}.yaml.age`, metadataFiles);
   }
+  const first = names.find(name => local[name]);
+  if (!first) throw new Error('No encrypted subscription artifacts were generated');
 
   const ref = await api('/git/ref/heads/subscription', 'GET', undefined, true);
-  let oldMeta = null;
-  let remoteConfigBytes = null;
-  let remoteIkuuuBytes = null;
-  if (ref) {
-    const prevRaw = await readRemoteFile(ref.object.sha, 'version.json');
-    if (prevRaw) oldMeta = JSON.parse(prevRaw.toString('utf8'));
-    if (!localConfig) {
-      remoteConfigBytes = await readRemoteFile(ref.object.sha, 'config.yaml.age');
-      if (remoteConfigBytes && !isValidAge(remoteConfigBytes)) remoteConfigBytes = null;
+  const prevRaw = ref && await readRemoteFile(ref.object.sha, 'version.json');
+  const oldMeta = prevRaw ? JSON.parse(prevRaw.toString('utf8')) : null;
+  const channels = {};
+  const files = [];
+  let changed = false;
+  for (const name of names) {
+    const file = `${name}.yaml.age`;
+    const fresh = local[name];
+    const previous = oldMeta?.channels?.[name] || (name === 'config' ? oldMeta : null);
+    // 加密每次使用新的随机数。明文相同时沿用原密文，避免无关客户端重载。
+    const sameConfig = fresh && previous?.configSha256 === fresh.meta.configSha256;
+    let bytes = fresh?.ciphertext;
+    if (ref && (!fresh || sameConfig)) {
+      const old = await readRemoteFile(ref.object.sha, file);
+      if (old && isValidAge(old) && (!previous?.ageSha256 || sha256(old) === previous.ageSha256)) {
+        bytes = old;
+      } else if (!fresh && (old || previous)) {
+        throw new Error(`Cannot preserve existing encrypted channel: ${name}`);
+      }
     }
-    if (!localIkuuu) {
-      remoteIkuuuBytes = await readRemoteFile(ref.object.sha, 'ikuuu.yaml.age');
-      if (remoteIkuuuBytes && !isValidAge(remoteIkuuuBytes)) remoteIkuuuBytes = null;
+    if (!bytes) continue; // 该通道尚未首次发布
+    if (!fresh) console.log(`Channel ${name} preserved from previous publish.`);
+    const meta = fresh?.meta ?? previous;
+    const ageSha256 = sha256(bytes);
+    channels[name] = {
+      status: fresh ? 'updated' : 'preserved',
+      sourceSha256: meta?.sourceSha256 ?? null,
+      configSha256: meta?.configSha256 ?? null,
+      ageSha256,
+      counts: meta?.counts ?? null
+    };
+    if (fresh && (!sameConfig || previous?.sourceSha256 !== meta.sourceSha256 || previous?.ageSha256 !== ageSha256)) {
+      changed = true;
     }
+    files.push([file, bytes]);
   }
-
-  const finalConfigBytes = localConfig?.ciphertext || remoteConfigBytes;
-  const finalIkuuuBytes = localIkuuu?.ciphertext || remoteIkuuuBytes;
-  if (!finalConfigBytes && !finalIkuuuBytes) {
-    throw new Error('No valid encrypted files available to publish');
-  }
-
-  const primaryMeta = localConfig?.meta || null;
-  const ikuuuMeta = localIkuuu?.meta || null;
-  const oldConfigChannel = oldMeta?.channels?.config || null;
-  const oldIkuuuChannel = oldMeta?.channels?.ikuuu || null;
-
-  const configPlainSha = primaryMeta?.configSha256 ?? oldConfigChannel?.configSha256 ?? oldMeta?.configSha256 ?? null;
-  const ikuuuPlainSha = ikuuuMeta?.configSha256 ?? oldIkuuuChannel?.configSha256 ?? null;
-  const sourceSha256 = primaryMeta?.sourceSha256 || ikuuuMeta?.sourceSha256 || oldMeta?.sourceSha256 || null;
-  const sourceCommit = primaryMeta?.sourceCommit || ikuuuMeta?.sourceCommit || process.env.GITHUB_SHA || null;
-
-  // Incremental dedup: compare per-channel plaintext configSha256 + sourceSha256
-  // so age random nonces do not trigger redundant commits when nothing changed.
-  const configUnchanged = !localConfig || (
-    Boolean(oldConfigChannel) &&
-    oldConfigChannel.configSha256 === primaryMeta.configSha256 &&
-    oldConfigChannel.sourceSha256 === primaryMeta.sourceSha256
-  );
-  const ikuuuUnchanged = !localIkuuu || (
-    Boolean(oldIkuuuChannel) &&
-    oldIkuuuChannel.configSha256 === ikuuuMeta.configSha256 &&
-    oldIkuuuChannel.sourceSha256 === ikuuuMeta.sourceSha256
-  );
-  if (oldMeta && configUnchanged && ikuuuUnchanged) {
+  if (!changed) {
     console.log('Published configurations are already current; no commit needed.');
     return;
   }
 
-  if (!localConfig && remoteConfigBytes) {
-    console.log('Channel config (一枝红杏) preserved from previous publish.');
-  }
-  if (!localIkuuu && remoteIkuuuBytes) {
-    console.log('Channel ikuuu preserved from previous publish.');
-  }
-
-  const channels = {};
-  if (finalConfigBytes) {
-    channels.config = localConfig
-      ? {
-          status: 'updated',
-          sourceSha256: primaryMeta.sourceSha256,
-          configSha256: primaryMeta.configSha256,
-          ageSha256: localConfig.ageSha256,
-          counts: primaryMeta.counts
-        }
-      : {
-          status: 'preserved',
-          sourceSha256: oldConfigChannel?.sourceSha256 ?? oldMeta?.sourceSha256 ?? null,
-          configSha256: configPlainSha,
-          ageSha256: sha256(finalConfigBytes),
-          counts: oldConfigChannel?.counts || oldMeta?.counts || null
-        };
-  }
-  if (finalIkuuuBytes) {
-    channels.ikuuu = localIkuuu
-      ? {
-          status: 'updated',
-          sourceSha256: ikuuuMeta.sourceSha256,
-          configSha256: ikuuuMeta.configSha256,
-          ageSha256: localIkuuu.ageSha256,
-          counts: ikuuuMeta.counts
-        }
-      : {
-          status: 'preserved',
-          sourceSha256: oldIkuuuChannel?.sourceSha256 ?? oldMeta?.sourceSha256 ?? null,
-          configSha256: ikuuuPlainSha,
-          ageSha256: sha256(finalIkuuuBytes),
-          counts: oldIkuuuChannel?.counts || null
-        };
-  }
-
   const metadata = {
     schemaVersion: 1,
-    sourceCommit,
-    sourceSha256,
-    configSha256: configPlainSha,
-    ikuuuConfigSha256: ikuuuPlainSha,
+    sourceCommit: local[first].meta.sourceCommit || process.env.GITHUB_SHA || null,
+    sourceSha256: local[first].meta.sourceSha256,
+    configSha256: channels.config?.configSha256 ?? null,
+    ikuuuConfigSha256: channels.ikuuu?.configSha256 ?? null,
+    ccConfigSha256: channels.cc?.configSha256 ?? null,
     generatedAt: new Date().toISOString(),
     encryption: 'age-X25519',
-    counts: channels.config?.counts || channels.ikuuu?.counts || null,
+    counts: channels.config?.counts || channels.ikuuu?.counts || channels.cc?.counts || null,
     channels
   };
-
-  const files = [];
-  if (finalConfigBytes) files.push(['config.yaml.age', finalConfigBytes]);
-  if (finalIkuuuBytes) files.push(['ikuuu.yaml.age', finalIkuuuBytes]);
   files.push(['version.json', Buffer.from(JSON.stringify(metadata, null, 2) + '\n')]);
 
   const tree = [];

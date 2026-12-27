@@ -26,7 +26,9 @@
 const HX_FRONT_NODE = "新加坡-SG-1-流量倍率:1.0";
 const IKUUU_FRONT_NODE = "🇭🇰 香港S10 | IEPL";
 const IPROYAL_FRONT_NODE = HX_FRONT_NODE;
-const ALLOWED_FRONT_NODES = [HX_FRONT_NODE, IKUUU_FRONT_NODE];
+// CC 构建只接受独立锁定的前置，缺失时不得借用另两家同名节点。
+const CC_FRONT_NODE = typeof CC_FRONT_INJECT === "string" ? CC_FRONT_INJECT : null;
+const ALLOWED_FRONT_NODES = CC_FRONT_NODE ? [CC_FRONT_NODE] : [HX_FRONT_NODE, IKUUU_FRONT_NODE];
 const IPROYAL_PROXY_NAME = "Webshare 新加坡固定";
 const AI_FIXED_GROUP = "🔒 Claude";
 const CHATGPT_GROUP = "🔒 ChatGPT";
@@ -1033,9 +1035,7 @@ function main(config) {
       ];
     }
   }
-  const activeFrontNode = names.includes(HX_FRONT_NODE)
-    ? HX_FRONT_NODE
-    : (names.includes(IKUUU_FRONT_NODE) ? IKUUU_FRONT_NODE : null);
+  const activeFrontNode = ALLOWED_FRONT_NODES.find(name => names.includes(name)) || null;
   let iproyal = null;
   if (supplied) {
     if (!activeFrontNode) throw new Error("Fixed IPRoyal front node is missing");
@@ -1050,7 +1050,7 @@ function main(config) {
       udp:false, "dialer-proxy":activeFrontNode};
   }
 
-  // 按实测稳定性排序各地区候选，并隔离当前活跃的 AI 固定前置（一枝红杏 SG-1 / iKuuu 香港S10）与劣质节点（HK-1/2、TW-1/2、OS-3）。
+  // 按实测稳定性排序各地区候选，并隔离当前活跃的 AI 固定前置与劣质节点（HK-1/2、TW-1/2、OS-3）。
   const isFront = (n) => activeFrontNode !== null && n === activeFrontNode;
   const us = rankByOrder(fixedCandidates(names, US_PATTERN).filter(n => !isFront(n)), [/🇺🇲 美国S01 \| IEPL/i, /🇺🇲 美国S02 \| IEPL/i, /美国-US-2/i, /美国-US-1/i, /美国-US-3/i]);
   const sg = rankByOrder(ieplFirst(fixedCandidates(names, SG_PATTERN).filter(n => !isFront(n))), [/🇸🇬 新加坡S01 \| IEPL/i, /🇸🇬 新加坡S03 \| IEPL/i, /新加坡-SG-2/i, /新加坡-SG-1/i]);
@@ -1065,7 +1065,7 @@ function main(config) {
   );
   // 一枝红杏香港直连丢包严重，原香港组（GitHub/E-Hentai/Cline）优先由优选新加坡/日本/香港 IEPL 承接，且排除 AI 固定前置。
   const asiaPreferred = unique([
-    ...(activeFrontNode === IKUUU_FRONT_NODE ? hkRaw : []),
+    ...(activeFrontNode && activeFrontNode !== HX_FRONT_NODE ? hkRaw : []),
     ...sg,
     ...jp,
     ...us.slice(0, 1),

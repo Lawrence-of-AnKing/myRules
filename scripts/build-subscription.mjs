@@ -88,7 +88,17 @@ async function main() {
     throw new Error('Upstream must be a complete Clash/Mihomo YAML subscription with proxies');
   }
   const script = await fs.readFile(path.join(root, 'reWrite.js'), 'utf8');
-  const context = vm.createContext({ config: structuredClone(source), IPROYAL_PROXY_INJECT: privateProxy });
+  // 以完整显示名的摘要固定实测过的 CC 前置。订阅重新排序不影响选择，节点改名则保留旧版。
+  const injections = { config: structuredClone(source), IPROYAL_PROXY_INJECT: privateProxy };
+  if (outputName === 'cc.yaml') {
+    const pin = 'e38cafe16acd16c1de59669f7db17070b4d4c7d94c13a7e611755ed51fa04c1d';
+    const front = source.proxies.find(p => typeof p?.name === 'string' && hash(p.name) === pin);
+    if (!front || front.type !== 'anytls' || front['dialer-proxy']) {
+      throw new Error('Fixed IPRoyal front node is missing');
+    }
+    injections.CC_FRONT_INJECT = front.name;
+  }
+  const context = vm.createContext(injections);
   // This executes the repository owner's trusted script, not untrusted third-party JS.
   // node:vm is a compatibility boundary, not a security sandbox.
   vm.runInContext(script, context, { timeout: 5000, filename: 'reWrite.js' });

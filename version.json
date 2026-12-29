@@ -3,9 +3,9 @@
   "sourceCommit": "46f5d162a12b162528cf967393b20234f072cb99",
   "sourceSha256": "d73faf58bf405c6830abbacb22903438b6434746fbf38696b07bfd910efd5631",
   "configSha256": "3eb55b9673a25d21605b00da4eb10a8109abed4c9bb50fe20958c84c383436b8",
-  "ikuuuConfigSha256": "5f7600b9ed4f5f7465d2468fff9756c1399f77a28f5985518678cde816eae81f",
+  "ikuuuConfigSha256": "45923504b20f68361c12a06406645589fd8f2615e4e0c5c46ef090d82bc4e105",
   "ccConfigSha256": "8f745072cf3eb25e380b1bfa8ddfd66c27d7b7e2532a684572f8613f891c8187",
-  "generatedAt": "2026-12-28T22:42:39.924Z",
+  "generatedAt": "2026-12-29T07:24:12.573Z",
   "encryption": "age-X25519",
   "counts": {
     "proxies": 32,
@@ -27,8 +27,8 @@
     "ikuuu": {
       "status": "updated",
       "sourceSha256": "d73faf58bf405c6830abbacb22903438b6434746fbf38696b07bfd910efd5631",
-      "configSha256": "5f7600b9ed4f5f7465d2468fff9756c1399f77a28f5985518678cde816eae81f",
-      "ageSha256": "4f38b5936e9db0b56517130abccd9c868c008b418f89c2bd93f22113cf235b08",
+      "configSha256": "45923504b20f68361c12a06406645589fd8f2615e4e0c5c46ef090d82bc4e105",
+      "ageSha256": "eef1893f80d41eea479b9b5671bb75e036cd73191ac6ea4d8877213c39c945c1",
       "counts": {
         "proxies": 47,
         "groups": 20,

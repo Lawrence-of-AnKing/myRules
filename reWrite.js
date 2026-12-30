@@ -339,6 +339,11 @@ const GOOGLE_RULES = [
 ];
 
 const MY_CUSTOM_RULES = [
+  // 漫画章节和图片直连，覆盖轮换的图片子域名。
+  "DOMAIN-SUFFIX,dm5.com,DIRECT",
+  "DOMAIN-SUFFIX,cdndm5.com,DIRECT",
+  "DOMAIN-SUFFIX,tuku.cc,DIRECT",
+  "DOMAIN-SUFFIX,acgn.cc,DIRECT",
   // 目标站点按出口 IP 判定可用地区，固定走台湾出口，不交自动测速。
   "DOMAIN-SUFFIX,bybit.com,🪙 交易所",
   "DOMAIN-SUFFIX,bytick.com,🪙 交易所",

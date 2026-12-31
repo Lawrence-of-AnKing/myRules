@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "sourceCommit": "18c47854ac0c4e0a11053e53eea8f359d184f9c5",
   "sourceSha256": "9616328111914be41ec2ccde468369a9d60b08f853ffa145ca94aa223d7ea3b6",
-  "configSha256": "6e2fc8488c432d8ff28e25a610d7f3ee7d5cfbcc8941c1b0e4ad84fd9d834f3a",
-  "ikuuuConfigSha256": "96c1cdcb0ad727d2a2b2f1b80932c883d135ab9b4823a69b437de3eb6906191c",
-  "ccConfigSha256": "563ba793302031651faa84f008462a01e189cf70060ab5d576cf71e8deb58f2a",
-  "generatedAt": "2026-12-31T06:50:06.224Z",
+  "configSha256": "cdeb7879db8092cf859fa2b935727bbf6c24a44e8b5a9af03253575d1e8a5747",
+  "ikuuuConfigSha256": "d2a4e1818babdef4b2ac37a95f346e91d4518b95c8723d43ca18fe4e7172ff74",
+  "ccConfigSha256": "c1223686e6aef889643caacf02daecd44b3425bae8c0db18d552d4e5b4a5071e",
+  "generatedAt": "2026-12-31T19:58:59.273Z",
   "encryption": "age-X25519",
   "counts": {
     "proxies": 32,
@@ -16,8 +16,8 @@
     "config": {
       "status": "updated",
       "sourceSha256": "9616328111914be41ec2ccde468369a9d60b08f853ffa145ca94aa223d7ea3b6",
-      "configSha256": "6e2fc8488c432d8ff28e25a610d7f3ee7d5cfbcc8941c1b0e4ad84fd9d834f3a",
-      "ageSha256": "f30042d6393f12e52bf7b158de3db2dc0915c3b4e495a6d0632aca1f33896b5f",
+      "configSha256": "cdeb7879db8092cf859fa2b935727bbf6c24a44e8b5a9af03253575d1e8a5747",
+      "ageSha256": "7aa58139e64c9d6fadcfe82012a7dd4b573804a3698dece80162aa3f231b7ea0",
       "counts": {
         "proxies": 32,
         "groups": 20,
@@ -27,8 +27,8 @@
     "ikuuu": {
       "status": "updated",
       "sourceSha256": "9616328111914be41ec2ccde468369a9d60b08f853ffa145ca94aa223d7ea3b6",
-      "configSha256": "96c1cdcb0ad727d2a2b2f1b80932c883d135ab9b4823a69b437de3eb6906191c",
-      "ageSha256": "bbbba097207dcb56708959f64ad7cb09f770f05b9464087119b6712a4491dfba",
+      "configSha256": "d2a4e1818babdef4b2ac37a95f346e91d4518b95c8723d43ca18fe4e7172ff74",
+      "ageSha256": "bb7bbfdfc24453013d869e8dcbc81082e7da1301c13c5f54d6adb3a7ad6c7817",
       "counts": {
         "proxies": 47,
         "groups": 20,
@@ -38,8 +38,8 @@
     "cc": {
       "status": "updated",
       "sourceSha256": "9616328111914be41ec2ccde468369a9d60b08f853ffa145ca94aa223d7ea3b6",
-      "configSha256": "563ba793302031651faa84f008462a01e189cf70060ab5d576cf71e8deb58f2a",
-      "ageSha256": "5323b5f38df95edf2379529f0706731feb124c25e9bc44939379a98db1b9a4ee",
+      "configSha256": "c1223686e6aef889643caacf02daecd44b3425bae8c0db18d552d4e5b4a5071e",
+      "ageSha256": "d639d8f3135dc25110e9a9c2c3de56dc68f0865e73d080b4ce552e303cb7c141",
       "counts": {
         "proxies": 110,
         "groups": 20,

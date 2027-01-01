@@ -74,6 +74,8 @@ const ANTHROPIC_RULES = [
   "DOMAIN,anthropic-com.ghost.io,🔒 Claude",
   // 共享验证（Cloudflare Turnstile / hCaptcha）、遥测、客服与鉴权域名统一收口至固定新加坡出口，
   // 并将强 Turnstile 校验站与测 IP 站（ippure/ping0）同组对齐，避免主站与验证 IP 分裂及机场 SNI 审计拦截。
+  // 固定落地不支持 UDP，避免验证请求经 QUIC 落入默认代理。
+  "AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN,challenges.cloudflare.com)),REJECT",
   "DOMAIN,challenges.cloudflare.com,🔒 Claude",
   "DOMAIN-SUFFIX,hcaptcha.com,🔒 Claude",
   "DOMAIN-SUFFIX,ippure.com,🔒 Claude",
@@ -157,7 +159,9 @@ const US_RULES = [
 // 社区：X/Twitter 与常用论坛（linux.do / NodeSeek / V2EX）默认同走固定新加坡落地，
 // 主站与静态资源、图床同出口；论坛默认出口与 challenges.cloudflare.com 一致，Turnstile 不分裂。
 const X_RULES = [
+  "AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,linux.do)),REJECT",
   "DOMAIN-SUFFIX,linux.do,💬 社区",
+  "AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,ldstatic.com)),REJECT",
   "DOMAIN-SUFFIX,ldstatic.com,💬 社区",
   "DOMAIN-SUFFIX,nodeseek.com,💬 社区",
   "DOMAIN-SUFFIX,nodeseek.org,💬 社区",

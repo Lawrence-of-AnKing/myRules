@@ -43,7 +43,7 @@ https://raw.githubusercontent.com/Lawrence-of-AnKing/myRules/refs/heads/subscrip
 2. 导入固定链接并填写 age 私钥。
 3. 关闭原有针对同一配置的 JS 覆写，避免重复执行。
 4. 各端单独设置订阅自动更新；手机省电、设备休眠和网络故障可能推迟更新。
-5. ChatGPT/Claude 固定组默认使用用户已确认的唯一 IPRoyal 出口，另提供 REJECT；其余固定用途组仍默认 REJECT。已有美国组选择保持不变，迁移后应验证 OpenAI/Anthropic 为新加坡、Gemini 为美国。
+5. 美国规则、香港固定、香港规则、WorkBuddy 默认使用原候选首项，无候选时跟随「🚀 手动切换」。四组不再提供 REJECT，仍有效的手选节点可以继续使用。Claude、ChatGPT、Gemini 等固定组仍默认使用指定的新加坡出口。
 
 更新后的配置会保留 `store-selected: true`，但最终选择是否保留仍取决于客户端，应先新建测试订阅，保留旧订阅作为恢复入口。
 

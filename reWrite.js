@@ -1135,6 +1135,8 @@ function main(config) {
 
   // 保留常用的两套控制：个人网站跟手动切换，其他流量由默认代理决定。
   // 新 AI 组首项保留原出口，不引入自动换节点。
+  // 地区组沿用各自的候选排序。没有候选时跟随手动组，不再继承旧的拒绝选择。
+  const regional = (name, candidates) => selected(name, candidates.length ? candidates : ["🚀 手动切换"]);
   const groups = [
     selected("🌎 个人规则",["🚀 手动切换","♻️ 自动选择",...manualOrdered]),
     selected("🚀 手动切换",manualOrdered),
@@ -1152,10 +1154,10 @@ function main(config) {
     selected(GOOGLE_SG_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
     // 社区（X/Twitter 与常用论坛）默认固定新加坡落地，也可手动选“🚀 手动切换”联动。
     selected(X_GROUP,[...(iproyal?[IPROYAL_PROXY_NAME]:[]),"REJECT","🚀 手动切换"]),
-    selected("💲 美国规则",["REJECT",...us]),
-    selected("🇭🇰 香港固定",["REJECT",...hkFixed]),
-    selected("🇭🇰 香港规则",["REJECT",...hkCline]),
-    selected("🇸🇬 WorkBuddy",["REJECT",...sg]),
+    regional("💲 美国规则",us),
+    regional("🇭🇰 香港固定",hkFixed),
+    regional("🇭🇰 香港规则",hkCline),
+    regional("🇸🇬 WorkBuddy",sg),
     selected("📥 下载手动",["📥 下载自动","🚀 手动切换","🌎 个人规则",...downloadOrderedNodes]),
     downloadAutoGroup,
     selected("☁️ 云盘服务",["DIRECT","♻️ 自动选择","🚀 手动切换","🌐 默认代理",...manualOrdered]),

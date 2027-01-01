@@ -125,11 +125,16 @@ async function main() {
       throw new Error('A routing rule references a missing rule provider');
     }
   }
-  const sensitive = ['💲 美国规则', '🇭🇰 香港固定', '🇭🇰 香港规则', '🇸🇬 WorkBuddy'];
-  for (const name of sensitive) {
+  const manual = result['proxy-groups'].find(item => item.name === '🚀 手动切换');
+  const available = new Set(result.proxies.map(item => item.name));
+  const regional = ['💲 美国规则', '🇭🇰 香港固定', '🇭🇰 香港规则', '🇸🇬 WorkBuddy'];
+  for (const name of regional) {
     const group = result['proxy-groups'].find(item => item.name === name);
-    if (group?.type !== 'select' || group.proxies?.[0] !== 'REJECT') {
-      throw new Error('Sensitive groups must default to REJECT; saved choices stay on each device');
+    const choices = group?.proxies;
+    const manualOnly = choices?.length === 1 && choices[0] === manual?.name;
+    if (group?.type !== 'select' || !choices?.length ||
+        !(manualOnly ? available.has(manual?.proxies?.[0]) : choices.every(node => available.has(node)))) {
+      throw new Error('Regional groups must use proxy candidates or the shared manual selector');
     }
   }
   const fixedAI = result['proxy-groups'].find(item => item.name === '🔒 Claude');
@@ -199,7 +204,7 @@ const SAFE_ERROR_PREFIXES = [
   'Missing or duplicate',
   'A proxy group references',
   'A routing rule references',
-  'Sensitive groups must default',
+  'Regional groups must use',
   'AI egress must contain',
   'AI groups must remain',
   'ChatGPT, Gemini, Google',
